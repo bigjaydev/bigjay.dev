@@ -1,0 +1,277 @@
+export type ItemKind = "tree" | "plant" | "feature" | "build";
+
+export type CatalogItem = {
+	id: string;
+	kind: ItemKind;
+	label: string;
+	/** Top-down footprint radius (plants) or half-diagonal hint */
+	radius: number;
+	height: number;
+	fill: string;
+	stroke: string;
+	color: string;
+	accent: string;
+	/** Slab size for pad / paving */
+	footprint?: { w: number; d: number };
+};
+
+export const CATALOG: CatalogItem[] = [
+	{
+		id: "lemon",
+		kind: "tree",
+		label: "Lemon",
+		radius: 0.7,
+		height: 2.8,
+		fill: "#6a9a48",
+		stroke: "#4a7030",
+		color: "#7aaa52",
+		accent: "#e8d040",
+	},
+	{
+		id: "maple",
+		kind: "tree",
+		label: "Maple",
+		radius: 0.85,
+		height: 3.4,
+		fill: "#5a7a38",
+		stroke: "#3e5528",
+		color: "#c45a2a",
+		accent: "#6b4423",
+	},
+	{
+		id: "olive",
+		kind: "tree",
+		label: "Olive",
+		radius: 0.75,
+		height: 3.2,
+		fill: "#7a8f5a",
+		stroke: "#5a6a40",
+		color: "#8a9a62",
+		accent: "#6e5a3c",
+	},
+	{
+		id: "apple",
+		kind: "tree",
+		label: "Apple",
+		radius: 0.8,
+		height: 3.0,
+		fill: "#4a8a42",
+		stroke: "#2e6028",
+		color: "#5a9a4a",
+		accent: "#c84838",
+	},
+	{
+		id: "fig",
+		kind: "tree",
+		label: "Fig",
+		radius: 0.9,
+		height: 3.5,
+		fill: "#3d6b3a",
+		stroke: "#2a4a28",
+		color: "#4a7a40",
+		accent: "#5c4030",
+	},
+	{
+		id: "rose",
+		kind: "plant",
+		label: "Roses",
+		radius: 0.55,
+		height: 1.1,
+		fill: "#c45a6a",
+		stroke: "#8a3040",
+		color: "#d46878",
+		accent: "#4a7a3a",
+	},
+	{
+		id: "lavender",
+		kind: "plant",
+		label: "Lavender",
+		radius: 0.45,
+		height: 0.7,
+		fill: "#8a7ab8",
+		stroke: "#5a4a88",
+		color: "#9a8ac8",
+		accent: "#6a8a4a",
+	},
+	{
+		id: "hydrangea",
+		kind: "plant",
+		label: "Hydrangea",
+		radius: 0.7,
+		height: 1.3,
+		fill: "#6a8ec8",
+		stroke: "#406090",
+		color: "#7a9ed8",
+		accent: "#4a7a3a",
+	},
+	{
+		id: "fern",
+		kind: "plant",
+		label: "Ferns",
+		radius: 0.5,
+		height: 0.8,
+		fill: "#4a8a55",
+		stroke: "#2e5e38",
+		color: "#4a8a55",
+		accent: "#3a6a40",
+	},
+	{
+		id: "hedge",
+		kind: "plant",
+		label: "Hedge",
+		radius: 0.65,
+		height: 1.6,
+		fill: "#3a6a40",
+		stroke: "#244828",
+		color: "#3a6a40",
+		accent: "#2e5434",
+	},
+	{
+		id: "pond",
+		kind: "feature",
+		label: "Pond",
+		radius: 2.2,
+		height: 0.15,
+		fill: "#4a8aaa",
+		stroke: "#2a5a72",
+		color: "#3a7a98",
+		accent: "#6a8a6a",
+	},
+	{
+		id: "waterfall",
+		kind: "feature",
+		label: "Waterfall",
+		radius: 1.4,
+		height: 2.2,
+		fill: "#5a9aba",
+		stroke: "#3a6078",
+		color: "#6a9aba",
+		accent: "#7a7a72",
+	},
+	{
+		id: "fountain",
+		kind: "feature",
+		label: "Fountain",
+		radius: 0.9,
+		height: 1.6,
+		fill: "#8aa8b8",
+		stroke: "#5a7080",
+		color: "#9ab0c0",
+		accent: "#c8c0b0",
+	},
+	{
+		id: "bench",
+		kind: "feature",
+		label: "Bench",
+		radius: 0.7,
+		height: 0.55,
+		fill: "#8a6a48",
+		stroke: "#5a4028",
+		color: "#9a7a58",
+		accent: "#6a5038",
+	},
+	{
+		id: "pergola",
+		kind: "feature",
+		label: "Pergola",
+		radius: 1.8,
+		height: 2.6,
+		fill: "#b89870",
+		stroke: "#7a6040",
+		color: "#c8a880",
+		accent: "#8a6848",
+	},
+	{
+		id: "rocks",
+		kind: "feature",
+		label: "Rocks",
+		radius: 0.9,
+		height: 0.7,
+		fill: "#8a8880",
+		stroke: "#5a5850",
+		color: "#9a9890",
+		accent: "#6a6860",
+	},
+	{
+		id: "wall",
+		kind: "build",
+		label: "Wall",
+		radius: 0.5,
+		height: 2.7,
+		fill: "#e8dfd0",
+		stroke: "#6a5a48",
+		color: "#efe6d6",
+		accent: "#9a9488",
+	},
+	{
+		id: "pad",
+		kind: "build",
+		label: "Pad",
+		radius: 3,
+		height: 0.18,
+		fill: "#c8c0b4",
+		stroke: "#7a7468",
+		color: "#b8b0a4",
+		accent: "#9a9488",
+		footprint: { w: 8, d: 6 },
+	},
+	{
+		id: "paving",
+		kind: "build",
+		label: "Paving",
+		radius: 1.8,
+		height: 0.08,
+		fill: "#d4c8b0",
+		stroke: "#8a7a60",
+		color: "#c8bca0",
+		accent: "#a89878",
+		footprint: { w: 3.5, d: 3.5 },
+	},
+	{
+		id: "door",
+		kind: "build",
+		label: "Door",
+		radius: 0.55,
+		height: 2.15,
+		fill: "#5c4030",
+		stroke: "#3a2818",
+		color: "#5c4030",
+		accent: "#c8a848",
+	},
+	{
+		id: "window",
+		kind: "build",
+		label: "Window",
+		radius: 0.7,
+		height: 1.5,
+		fill: "#8ab0c4",
+		stroke: "#4a6070",
+		color: "#7aa0b8",
+		accent: "#ebe4d6",
+	},
+];
+
+export const BY_ID = Object.fromEntries(CATALOG.map((c) => [c.id, c])) as Record<
+	string,
+	CatalogItem
+>;
+
+export const KINDS: { id: ItemKind; label: string }[] = [
+	{ id: "build", label: "Build" },
+	{ id: "tree", label: "Trees" },
+	{ id: "plant", label: "Plants" },
+	{ id: "feature", label: "Features" },
+];
+
+export type GroundKind = "soil" | "lawn" | "path" | "mulch" | "gravel";
+
+export const GROUND: Record<
+	GroundKind,
+	{ label: string; plan: string; three: string }
+> = {
+	soil: { label: "Soil", plan: "#c4a882", three: "#a8885c" },
+	lawn: { label: "Lawn", plan: "#5e9240", three: "#4f8a38" },
+	path: { label: "Path", plan: "#d2c4a8", three: "#c4b490" },
+	mulch: { label: "Mulch", plan: "#8a5a38", three: "#6e4024" },
+	gravel: { label: "Gravel", plan: "#a8a49c", three: "#948e86" },
+};
