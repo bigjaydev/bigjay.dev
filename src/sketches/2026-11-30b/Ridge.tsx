@@ -82,7 +82,7 @@ export default function Ridge() {
 
 	const shell: CSSProperties = {
 		position: "relative",
-		height: "calc(100dvh - 13.5rem)",
+		height: "100dvh",
 		minHeight: 420,
 		overflow: "hidden",
 		background: BG,

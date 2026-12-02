@@ -729,7 +729,7 @@ const panelCss = `
 .relief-shell {
 	display: grid;
 	grid-template-columns: 232px minmax(0, 1fr) minmax(0, 1fr);
-	height: calc(100dvh - 13.5rem);
+	height: 100dvh;
 	min-height: 420px;
 	overflow: hidden;
 	background: #101311;

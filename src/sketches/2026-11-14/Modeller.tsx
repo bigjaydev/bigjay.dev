@@ -1242,7 +1242,7 @@ export default function Modeller() {
 	return (
 		<div
 			ref={rootRef}
-			className="relative flex h-[calc(100svh-9rem)] min-h-[70vh] w-full bg-[#141210] text-[#f4efe8]"
+			className="relative flex h-svh min-h-[70vh] w-full bg-[#141210] text-[#f4efe8]"
 			data-modeller
 			onPointerMove={(event) => {
 				pointerRef.current = { x: event.clientX, y: event.clientY };

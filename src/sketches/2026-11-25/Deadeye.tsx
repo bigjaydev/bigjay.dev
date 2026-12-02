@@ -407,11 +407,12 @@ export default function Deadeye() {
 const wrap: CSSProperties = {
 	position: "relative",
 	overflow: "hidden",
-	minHeight: "72vh",
+	display: "flex",
+	flexDirection: "column",
+	minHeight: "100dvh",
 	color: "#e8efe6",
 	fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
 	background: "#0a100e",
-	borderTop: "1px solid #1c2a22",
 };
 
 const atmosphere: CSSProperties = {
@@ -450,6 +451,11 @@ const vignette: CSSProperties = {
 const shell: CSSProperties = {
 	position: "relative",
 	zIndex: 1,
+	display: "flex",
+	flexDirection: "column",
+	flex: 1,
+	boxSizing: "border-box",
+	width: "100%",
 	padding: "1.25rem 1.35rem 1.75rem",
 	maxWidth: 980,
 	margin: "0 auto",
@@ -526,7 +532,7 @@ const statValue: CSSProperties = {
 
 const stage: CSSProperties = {
 	position: "relative",
-	height: "min(58vh, 520px)",
+	flex: "1 1 auto",
 	minHeight: 320,
 	border: "1px solid #24362c",
 	background:

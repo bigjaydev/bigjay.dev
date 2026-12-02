@@ -341,7 +341,7 @@ function SliderRow({
 const styles: Record<string, CSSProperties> = {
 	root: {
 		position: "relative",
-		height: "calc(100dvh - 13.5rem)",
+		height: "100dvh",
 		minHeight: 420,
 		overflow: "hidden",
 		borderRadius: 4,

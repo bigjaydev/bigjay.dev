@@ -551,7 +551,7 @@ export default function TerrainForge() {
 		<div
 			ref={rootRef}
 			style={{ height: "100dvh", minHeight: 560 }}
-			className="flex flex-col overflow-hidden border-y border-neutral-950 bg-neutral-50"
+			className="flex flex-col overflow-hidden bg-neutral-50"
 		>
 			{/* ---------- top: terrain view ---------- */}
 			<section

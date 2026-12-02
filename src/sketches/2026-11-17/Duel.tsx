@@ -466,7 +466,7 @@ export default function Duel() {
 
 	return (
 		<div
-			className="bg-[#efeae2] px-3 py-5 sm:px-6 sm:py-8"
+			className="min-h-dvh bg-[#efeae2] px-3 py-5 sm:px-6 sm:py-8"
 			data-duel
 			data-engine={engine.phase}
 			data-you={you}

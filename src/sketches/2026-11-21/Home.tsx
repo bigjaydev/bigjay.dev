@@ -97,7 +97,7 @@ export default function Home() {
 			.join(", ") || "all off";
 
 	return (
-		<div style={{ padding: "0 1.5rem 1.25rem" }}>
+		<div style={{ padding: "1.25rem 1.5rem" }}>
 			<style>{`
 				@keyframes home-pulse {
 					0%, 100% { opacity: 0.55; transform: scale(1); }
@@ -108,7 +108,7 @@ export default function Home() {
 					grid-template-columns: minmax(0, 1fr) minmax(28rem, 38rem);
 					gap: 1.25rem;
 					align-items: stretch;
-					height: calc(100dvh - 20rem);
+					height: calc(100dvh - 2.5rem);
 					min-height: 22rem;
 				}
 				.homespeak-house {

@@ -522,7 +522,7 @@ const CSS = `
 	--accent: #ffcc33;
 	--pin: #ff5a36;
 	--ok: #3ecf8e;
-	height: calc(100dvh - 13.5rem);
+	height: 100dvh;
 	min-height: 28rem;
 	display: flex;
 	flex-direction: column;
@@ -1016,7 +1016,7 @@ const CSS = `
 }
 .rummage-go:not(:disabled):hover { filter: brightness(1.05); }
 @media (max-width: 860px) {
-	.rummage-root { height: auto; min-height: calc(100dvh - 13.5rem); }
+	.rummage-root { height: auto; min-height: 100dvh; }
 	.rummage-stage {
 		grid-template-columns: 1fr;
 		grid-template-rows: minmax(18rem, 48vh) minmax(18rem, 1fr);

@@ -404,7 +404,7 @@ export default function Plot() {
 		<div
 			className="plot-root"
 			style={{
-				height: "calc(100dvh - 13.5rem)",
+				height: "100dvh",
 				minHeight: 480,
 				display: "flex",
 				flexDirection: "column",

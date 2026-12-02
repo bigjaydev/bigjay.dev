@@ -324,7 +324,7 @@ export default function Shotgun() {
 					{error ? <p style={errorText}>{error}</p> : null}
 				</div>
 
-				<div style={bodyGrid}>
+				<div className="shotgun-body" style={bodyGrid}>
 					<section style={chatPane}>
 						<div ref={logRef} style={log}>
 							{lines.map((line) => (
@@ -397,7 +397,7 @@ export default function Shotgun() {
 						</div>
 					</section>
 
-					<aside style={side}>
+					<aside className="shotgun-side" style={side}>
 						<div style={sideCard}>
 							<p style={sideTitle}>Glovebox notes</p>
 							{notes.length === 0 ? (
@@ -461,11 +461,12 @@ function statusAngle(status: BrainStatus, listening: boolean, busy: boolean, pro
 const wrap: CSSProperties = {
 	position: "relative",
 	overflow: "hidden",
-	borderTop: "1px solid #1c2a32",
+	display: "flex",
 	background: "#0c1418",
 	color: "#e7eef2",
 	fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
-	minHeight: "70vh",
+	height: "100dvh",
+	minHeight: 600,
 };
 
 const cabin: CSSProperties = {
@@ -500,7 +501,13 @@ const dashGlow: CSSProperties = {
 const panel: CSSProperties = {
 	position: "relative",
 	zIndex: 1,
-	padding: "1.25rem 1.5rem 1.75rem",
+	display: "flex",
+	flexDirection: "column",
+	flex: 1,
+	minHeight: 0,
+	boxSizing: "border-box",
+	width: "100%",
+	padding: "1rem 1.5rem 1.25rem",
 	maxWidth: 1080,
 	margin: "0 auto",
 };
@@ -525,7 +532,7 @@ const brand: CSSProperties = {
 	margin: "0.35rem 0 0",
 	fontFamily: '"Barlow Condensed", "Arial Narrow", sans-serif',
 	fontWeight: 700,
-	fontSize: "clamp(2.8rem, 8vw, 4.5rem)",
+	fontSize: "clamp(2.4rem, 6vw, 3.4rem)",
 	lineHeight: 0.85,
 	letterSpacing: "0.02em",
 	color: "#f4f7f8",
@@ -544,8 +551,8 @@ const gaugeBlock: CSSProperties = { flex: "0 0 auto" };
 
 const gauge: CSSProperties = {
 	position: "relative",
-	width: 118,
-	height: 118,
+	width: 96,
+	height: 96,
 	borderRadius: "50%",
 	border: "2px solid #314652",
 	background:
@@ -558,7 +565,7 @@ const gauge: CSSProperties = {
 const needle: CSSProperties = {
 	position: "absolute",
 	width: 3,
-	height: 42,
+	height: 34,
 	background: "#f3c57a",
 	bottom: "50%",
 	left: "calc(50% - 1.5px)",
@@ -571,7 +578,7 @@ const needle: CSSProperties = {
 const gaugeLabel: CSSProperties = {
 	position: "relative",
 	zIndex: 1,
-	marginTop: 28,
+	marginTop: 22,
 	fontSize: 10,
 	letterSpacing: "0.06em",
 	textTransform: "uppercase",
@@ -581,7 +588,7 @@ const gaugeLabel: CSSProperties = {
 	lineHeight: 1.2,
 };
 
-const actions: CSSProperties = { marginTop: "1.25rem" };
+const actions: CSSProperties = { marginTop: "0.75rem" };
 
 const primaryBtn: CSSProperties = {
 	appearance: "none",
@@ -608,22 +615,27 @@ const errorText: CSSProperties = {
 };
 
 const bodyGrid: CSSProperties = {
-	marginTop: "1.25rem",
+	marginTop: "0.9rem",
 	display: "grid",
-	gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+	gridTemplateColumns: "minmax(0, 1.6fr) minmax(220px, 1fr)",
+	gridTemplateRows: "minmax(0, 1fr)",
 	gap: "1rem",
-	alignItems: "start",
+	alignItems: "stretch",
+	flex: 1,
+	minHeight: 0,
 };
 
 const chatPane: CSSProperties = {
 	minWidth: 0,
+	minHeight: 0,
 	display: "flex",
 	flexDirection: "column",
 	gap: "0.85rem",
 };
 
 const log: CSSProperties = {
-	height: 320,
+	flex: "1 1 0",
+	minHeight: 80,
 	overflowY: "auto",
 	padding: "0.85rem",
 	background: "rgba(8,12,15,0.72)",
@@ -677,8 +689,8 @@ const pttWrap: CSSProperties = {
 
 const ptt: CSSProperties = {
 	position: "relative",
-	width: 148,
-	height: 148,
+	width: 112,
+	height: 112,
 	borderRadius: "50%",
 	border: "1px solid #e8a54b",
 	background: "radial-gradient(circle at 35% 30%, #3a2c16, #15110c 70%)",
@@ -752,6 +764,8 @@ const side: CSSProperties = {
 	display: "flex",
 	flexDirection: "column",
 	gap: "0.75rem",
+	minHeight: 0,
+	overflowY: "auto",
 };
 
 const sideCard: CSSProperties = {
@@ -813,8 +827,9 @@ if (typeof document !== "undefined") {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.18); }
 }
-@media (max-width: 820px) {
-  /* grid stacks via normal flow if columns collapse — handled below in resize observer free form */
+@media (max-width: 760px) {
+  .shotgun-body { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) auto !important; }
+  .shotgun-side { display: none !important; }
 }
 `;
 		document.head.appendChild(style);

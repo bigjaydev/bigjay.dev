@@ -145,9 +145,9 @@ export default function World() {
 			style={{
 				position: "relative",
 				width: "100%",
-				height: "min(78vh, 820px)",
+				height: "100dvh",
 				minHeight: 420,
-				borderRadius: 12,
+				borderRadius: 0,
 				overflow: "hidden",
 				background: "#0c1218",
 				fontFamily: '"IBM Plex Sans", "Segoe UI", sans-serif',

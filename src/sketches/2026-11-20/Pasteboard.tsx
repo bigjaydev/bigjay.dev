@@ -815,7 +815,7 @@ export default function Pasteboard() {
 	const measure = measureLabel(doc, draft, gestureRef.current, camera);
 
 	return (
-		<div className="flex h-[calc(100svh-9rem)] min-h-[70vh] w-full bg-[#141210] text-[#f4efe8] select-none">
+		<div className="flex h-svh min-h-[70vh] w-full bg-[#141210] text-[#f4efe8] select-none">
 			<aside className="flex shrink-0 border-r border-white/10 bg-[#1c1917]">
 				<div className="flex w-12 flex-col items-center gap-1 border-r border-white/10 py-2">
 					{TOOLS.map((item) => (

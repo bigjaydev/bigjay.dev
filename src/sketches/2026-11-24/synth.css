@@ -8,10 +8,10 @@
 	--synth-cv: #4aa3a0;
 	--synth-audio: #c9a227;
 	position: relative;
-	height: min(78vh, 820px);
+	height: 100dvh;
 	min-height: 560px;
-	border: 1px solid var(--synth-line);
-	border-radius: 4px;
+	border: 0;
+	border-radius: 0;
 	overflow: hidden;
 	background:
 		radial-gradient(ellipse 80% 60% at 20% 0%, #22261e 0%, transparent 55%),

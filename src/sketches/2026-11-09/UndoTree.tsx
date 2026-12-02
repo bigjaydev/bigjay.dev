@@ -410,8 +410,8 @@ export default function UndoTree() {
 	}, [undo, redo]);
 
 	return (
-		<div className="mx-auto max-w-6xl px-6 pb-16">
-			<div className="rounded-3xl bg-[#191b1a] p-4 text-[#f4efe8] sm:p-5">
+		<div className="w-full p-3">
+			<div className="min-h-[calc(100dvh-1.5rem)] rounded-3xl bg-[#191b1a] p-4 text-[#f4efe8] sm:p-5">
 				<div className="flex flex-wrap items-end justify-between gap-3">
 					<div>
 						<p className="font-space-grotesk text-lg text-[#e4e0d6]">Versions</p>

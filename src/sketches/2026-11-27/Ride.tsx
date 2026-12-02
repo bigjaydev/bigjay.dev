@@ -164,7 +164,7 @@ export default function Ride() {
 						grid-template-columns: 1fr !important;
 						grid-template-rows: minmax(260px, 1fr) auto;
 						height: auto !important;
-						min-height: calc(100dvh - 13.5rem);
+						min-height: 100dvh;
 					}
 					.ride-root-20261127 aside {
 						border-left: none !important;
@@ -241,7 +241,7 @@ const rootStyle: CSSProperties = {
 	display: "grid",
 	gridTemplateColumns: "minmax(0, 1fr) minmax(240px, 300px)",
 	gap: 0,
-	height: "calc(100dvh - 13.5rem)",
+	height: "100dvh",
 	minHeight: 420,
 	borderRadius: 12,
 	overflow: "hidden",

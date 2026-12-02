@@ -817,7 +817,7 @@ const CSS = `
 		radial-gradient(120% 80% at 70% 0%, #0d281c 0%, transparent 55%),
 		radial-gradient(90% 60% at 0% 100%, #1a1208 0%, transparent 50%),
 		linear-gradient(160deg, #050807 0%, #08140f 50%, #070b0a 100%);
-	height: calc(100dvh - 13.5rem);
+	height: 100dvh;
 	min-height: 26rem;
 	border: 1px solid var(--line);
 	display: flex;

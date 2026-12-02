@@ -23,29 +23,33 @@ const dayNum = pubDate.toLocaleDateString("en-AU", { day: "2-digit" });
 ---
 
 <BaseLayout frontmatter={{ title }}>
-	<div class="paper-grain">
-		<header
-			class="mx-auto flex max-w-[1080px] flex-wrap items-end justify-between gap-4 px-6 py-4 sm:px-8"
+	<div class="sketch-stage bg-bg-canvas min-h-dvh">
+		<slot />
+	</div>
+
+	<div
+		id="sketch-drawer"
+		data-open="false"
+		class="group pointer-events-none fixed inset-y-0 left-0 z-[100]"
+	>
+		<div
+			class="pointer-events-auto absolute inset-y-0 left-0 w-[min(21rem,88vw)] -translate-x-full transition-transform duration-200 ease-out group-hover:translate-x-0 group-has-[:focus-visible]:translate-x-0 group-data-[open=true]:translate-x-0"
 		>
-			<a href="/" class="relative block w-fit pb-6 pl-3 no-underline">
-				<span
-					aria-hidden="true"
-					class="bg-neutral-300 absolute top-[-1rem] bottom-0 left-0 w-px"
+		<aside
+			id="sketch-drawer-panel"
+			aria-label="Sketch details and navigation"
+			class="paper-grain border-border-strong flex h-full w-full flex-col gap-8 overflow-y-auto border-r px-6 py-6 transition-shadow group-hover:shadow-[6px_0_24px_rgba(16,26,27,0.14)] group-has-[:focus-visible]:shadow-[6px_0_24px_rgba(16,26,27,0.14)] group-data-[open=true]:shadow-[6px_0_24px_rgba(16,26,27,0.14)]"
+		>
+			<a href="/" class="relative block w-fit pl-3 no-underline">
+				<span aria-hidden="true" class="bg-neutral-300 absolute top-[-1rem] bottom-0 left-0 w-px"
 				></span>
 				<span class="font-mast text-fg-default block w-fit text-4xl leading-[0.8]">
 					<span class="block font-medium">Bigjay</span>
 					<span class="block font-bold">Dotdev</span>
 				</span>
-				<span
-					aria-hidden="true"
-					class="bg-neutral-300 mt-3 block h-px w-[calc(100%+0.75rem+max(1.5rem,calc((100vw-1080px)/2+1.5rem)))] -ml-[calc(0.75rem+max(1.5rem,calc((100vw-1080px)/2+1.5rem)))] sm:w-[calc(100%+0.75rem+max(2rem,calc((100vw-1080px)/2+2rem)))] sm:-ml-[calc(0.75rem+max(2rem,calc((100vw-1080px)/2+2rem)))]"
-				></span>
 			</a>
-			<nav class="font-meta text-fg-default relative flex items-center gap-3 pt-3 text-[11px]">
-				<span
-					aria-hidden="true"
-					class="bg-neutral-400 absolute top-0 left-0 h-[3px] w-[calc(100%+max(1.5rem,calc((100vw-1080px)/2+1.5rem)))] sm:w-[calc(100%+max(2rem,calc((100vw-1080px)/2+2rem)))]"
-				></span>
+
+			<nav class="font-meta text-fg-default flex items-center gap-3 text-[11px]">
 				<a href="/" class="border-border-strong border px-2.5 py-1 no-underline">Index</a>
 				{
 					prev ? (
@@ -62,24 +66,69 @@ const dayNum = pubDate.toLocaleDateString("en-AU", { day: "2-digit" });
 					) : null
 				}
 			</nav>
-		</header>
-		<div class="mx-auto flex max-w-[1080px] items-end justify-between gap-8 px-6 pt-10 pb-6 sm:px-8">
+
 			<div class="min-w-0">
 				<p class="font-meta text-fg-muted text-[11px]">{formattedDate}</p>
-				<h1 class="font-display text-fg-default mt-2 text-4xl sm:text-6xl">{title}</h1>
-				<p class="text-fg-muted mt-3 max-w-xl text-sm leading-relaxed">{description}</p>
+				<h1 class="font-display text-fg-default mt-2 text-4xl leading-tight">{title}</h1>
+				<p class="text-fg-muted mt-3 text-sm leading-relaxed">{description}</p>
 			</div>
+
 			<p
-				class="date-stroke bg-bg-media hidden px-4 py-2 text-7xl leading-none sm:block"
+				class="date-stroke bg-bg-media mt-auto w-fit px-4 py-2 text-7xl leading-none"
 				aria-hidden="true"
 			>
 				{dayNum}
 			</p>
+
+		</aside>
+			<button
+				id="sketch-drawer-trigger"
+				type="button"
+				aria-label="Toggle sketch menu"
+				aria-controls="sketch-drawer-panel"
+				class="border-border-strong bg-bg-page text-fg-default absolute top-[18%] left-full flex h-10 w-5 cursor-default items-center justify-center border border-l-0 opacity-70 shadow-[2px_2px_0_rgba(16,26,27,0.14)] transition-[opacity,background-color] hover:bg-white hover:opacity-100 group-hover:opacity-100"
+			>
+				<svg
+					width="13"
+					height="13"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<rect x="3" y="3" width="18" height="18" rx="1"></rect>
+					<path d="M9 3v18"></path>
+				</svg>
+			</button>
 		</div>
 	</div>
-	<div
-		class="bg-bg-canvas pt-8 shadow-[inset_0_1px_0_rgba(16,26,27,0.08),inset_0_8px_14px_rgba(16,26,27,0.05)] sm:pt-10"
-	>
-		<slot />
-	</div>
 </BaseLayout>
+
+<style is:global>
+	/* Sketches always fill at least the full screen height. */
+	.sketch-stage > .not-prose {
+		min-height: 100dvh;
+	}
+</style>
+
+<script>
+	const drawer = document.getElementById("sketch-drawer");
+	const trigger = document.getElementById("sketch-drawer-trigger");
+
+	if (drawer && trigger) {
+		const setOpen = (open: boolean) => drawer.setAttribute("data-open", String(open));
+
+		trigger.addEventListener("click", () => {
+			setOpen(drawer.getAttribute("data-open") !== "true");
+		});
+		document.addEventListener("pointerdown", (event) => {
+			if (!drawer.contains(event.target as Node)) setOpen(false);
+		});
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") setOpen(false);
+		});
+	}
+</script>

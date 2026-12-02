@@ -140,12 +140,12 @@ export default function Sequencer() {
 	}
 
 	return (
-		<div className="mx-auto max-w-6xl px-6 pb-16">
+		<div className="w-full p-3">
 			<div
 				data-sequencer
 				data-playing={playing ? "true" : "false"}
 				data-playhead={playhead}
-				className="rounded-3xl bg-[#191b1a] p-4 text-[#f4efe8] sm:p-5"
+				className="min-h-[calc(100dvh-1.5rem)] rounded-3xl bg-[#191b1a] p-4 text-[#f4efe8] sm:p-5"
 			>
 				<div>
 					<p className="font-space-grotesk text-lg text-[#e4e0d6]">Loop</p>

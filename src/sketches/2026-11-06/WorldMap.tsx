@@ -234,7 +234,7 @@ function Headlines({ country }: { country: string }) {
 	}, [country]);
 
 	return (
-		<div className="mt-8">
+		<div className="mx-auto mt-8 max-w-6xl px-3 pb-12">
 			<h2 className="font-space-grotesk text-primary text-2xl">{country}</h2>
 			<p className="mt-1 text-sm tracking-wide text-slate-500 uppercase">Today</p>
 			{status === "loading" ? <p className="mt-4">Loading headlines…</p> : null}
@@ -272,7 +272,7 @@ export default function WorldMap() {
 	const map = useMemo(() => createWorldMap(decodeCountries(topology)), []);
 
 	return (
-		<div className="mx-auto max-w-6xl px-6 pb-12">
+		<div className="mx-auto min-h-dvh max-w-6xl px-6 py-6 pb-12">
 			<section
 				aria-label="3D world map"
 				className="relative h-[min(70vh,640px)] min-h-[420px] w-full overflow-hidden rounded-3xl bg-[#191b1a]"

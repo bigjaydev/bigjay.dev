@@ -672,7 +672,7 @@ const CSS = `
 	--none: #c45b5b;
 	--info: #6a8f9e;
 	--accent: #d4a574;
-	height: calc(100dvh - 13.5rem);
+	height: 100dvh;
 	min-height: 28rem;
 	display: flex;
 	flex-direction: column;
@@ -1144,7 +1144,7 @@ const CSS = `
 }
 .pitch-book:hover { filter: brightness(1.05); }
 @media (max-width: 860px) {
-	.pitch-root { height: auto; min-height: calc(100dvh - 13.5rem); }
+	.pitch-root { height: auto; min-height: 100dvh; }
 	.pitch-stage { grid-template-columns: 1fr; grid-template-rows: minmax(18rem, 48vh) minmax(18rem, 1fr); }
 	.pitch-map-slot { min-height: 18rem; }
 }
