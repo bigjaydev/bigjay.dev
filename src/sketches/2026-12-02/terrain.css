@@ -1,0 +1,201 @@
+/*
+ * Terrain Forge — scoped React Flow theme.
+ * Loaded only by this sketch so global xyflow styles can't leak into other sketches.
+ */
+
+.tf-flow {
+	background: #f8f9f9;
+	color-scheme: light;
+	font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/*
+ * No hand cursors anywhere in this sketch: grab / grabbing / pointer render as different white and
+ * outlined hands depending on what's underneath. React Flow sets them on the pane, nodes, wires and
+ * controls, so force the plain arrow. (Handles keep their crosshair; resize/not-allowed are untouched.)
+ */
+.tf-flow .react-flow__pane,
+.tf-flow .react-flow__pane::before,
+.tf-flow .react-flow__pane.draggable::before,
+.tf-flow .react-flow__pane.dragging::before,
+.tf-flow .react-flow__pane.selection,
+.tf-flow .react-flow__pane.selection::before,
+.tf-flow .react-flow__node,
+.tf-flow .react-flow__node.selectable,
+.tf-flow .react-flow__node.draggable,
+.tf-flow .react-flow__node.draggable.dragging,
+.tf-flow .react-flow__nodesselection-rect,
+.tf-flow .react-flow__edge.selectable,
+.tf-flow .react-flow__controls-button,
+.tf-flow .react-flow__attribution a {
+	cursor: default !important;
+}
+
+/* xyflow defaults to light-dark(...) and follows the OS theme; this sketch is light-only. */
+.tf-flow .react-flow {
+	color-scheme: light;
+	--xy-background-color: #f8f9f9;
+}
+
+.tf-flow .react-flow__node {
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	font-size: inherit;
+}
+
+.tf-flow .react-flow__node.selected .tf-card {
+	outline: 2px solid #101a1b;
+	outline-offset: 1px;
+}
+
+.tf-flow .react-flow__handle {
+	width: 10px;
+	height: 10px;
+	border: 1.5px solid #101a1b;
+	background: #ffffff;
+	border-radius: 0;
+}
+
+.tf-flow .react-flow__handle:hover {
+	background: #8fb0b9;
+}
+
+.tf-flow .react-flow__edge path {
+	stroke: #5e7f92;
+	stroke-width: 1.5;
+}
+
+.tf-flow .react-flow__edge.selected path {
+	stroke: #101a1b;
+	stroke-width: 2.5;
+}
+
+.tf-flow .react-flow__controls {
+	border: 1px solid #101a1b;
+	box-shadow: none;
+	border-radius: 0;
+	overflow: hidden;
+}
+
+.tf-flow .react-flow__controls-button {
+	border-bottom: 1px solid #d8dde0;
+	background: #ffffff;
+	fill: #101a1b;
+}
+
+.tf-flow .react-flow__attribution {
+	background: transparent;
+	color: #898e92;
+	font-size: 9px;
+}
+
+.tf-card {
+	width: 216px;
+	background: #ffffff;
+	border: 1px solid #101a1b;
+	box-shadow: 2px 2px 0 rgba(16, 26, 27, 0.12);
+}
+
+.tf-card-header {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 8px;
+	border-bottom: 1px solid #d8dde0;
+	background: #eef1f2;
+	cursor: default;
+}
+
+.tf-range {
+	width: 100%;
+	accent-color: #344a58;
+	height: 16px;
+	cursor: default;
+}
+
+.tf-range:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+/* Small input dot for a driveable control (accepts a Value node wire). */
+.tf-flow .tf-param-handle {
+	width: 8px;
+	height: 8px;
+	border: 1.5px solid #b5651d;
+	background: #fdf3e9;
+	border-radius: 0;
+}
+
+.tf-flow .tf-param-handle:hover {
+	background: #b5651d;
+}
+
+.tf-draw-canvas {
+	width: 100%;
+	aspect-ratio: 1 / 1;
+	display: block;
+	image-rendering: pixelated;
+	cursor: default;
+	touch-action: none;
+	border: 1px solid #d8dde0;
+	background: #101a1b;
+}
+
+.tf-preview-canvas {
+	width: 100%;
+	height: 88px;
+	display: block;
+	image-rendering: pixelated;
+	border: 1px solid #d8dde0;
+	background: #101a1b;
+}
+
+.tf-preview-empty {
+	height: 88px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px dashed #d8dde0;
+	color: #898e92;
+	font-size: 8.5px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.tf-handle-label {
+	position: absolute;
+	top: -14px;
+	font-size: 8.5px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #898e92;
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.tf-mini-btn {
+	border: 1px solid #101a1b;
+	background: #ffffff;
+	padding: 2px 6px;
+	font-size: 9px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	cursor: default;
+}
+
+.tf-mini-btn:hover {
+	background: #d5e0e6;
+}
+
+.tf-mini-btn:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+	background: #ffffff;
+}
+
+.tf-mini-btn[data-active="true"] {
+	background: #101a1b;
+	color: #f8f9f9;
+}
