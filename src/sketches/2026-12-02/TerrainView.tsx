@@ -112,11 +112,16 @@ function TerrainMesh({
 	useLayoutEffect(() => {
 		const heights = new Float32Array(res * res);
 		if (field && field.length === res * res) heights.set(field);
+		// The Height setting is the height of the tallest point: scale the whole field so its peak
+		// lands exactly on it (a flat field is left alone rather than blown up).
+		let peak = 0;
+		for (let i = 0; i < heights.length; i++) if (heights[i]! > peak) peak = heights[i]!;
+		const scale = peak > 0.01 ? exaggeration / peak : exaggeration;
 		for (let y = 0; y < res; y++) {
 			for (let x = 0; x < res; x++) {
 				const i = y * res + x;
 				positions[i * 3] = (x / (res - 1) - 0.5) * 2;
-				positions[i * 3 + 1] = heights[i]! * exaggeration;
+				positions[i * 3 + 1] = heights[i]! * scale;
 				positions[i * 3 + 2] = (y / (res - 1) - 0.5) * 2;
 			}
 		}
