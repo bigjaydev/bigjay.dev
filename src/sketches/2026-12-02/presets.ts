@@ -4,6 +4,7 @@ import {
 	paintStroke,
 	type Field,
 	type NodeKind,
+	type SceneKind,
 } from "./engine";
 import type { ForgeNode } from "./NodeCard";
 import type { Edge } from "@xyflow/react";
@@ -14,6 +15,8 @@ export interface Preset {
 	nodes: ForgeNode[];
 	edges: Edge[];
 	draws: Map<string, Field>;
+	/** Scene effects switched on with this preset (params override the defaults). */
+	scene?: Partial<Record<SceneKind, Record<string, number>>>;
 }
 
 let seq = 0;
@@ -52,6 +55,7 @@ export const PRESETS: Preset[] = [
 		],
 		edges: [edge("e1", "p-mtn", "p-mtn-out")],
 		draws: new Map(),
+		scene: { ocean: { level: 0.28 } },
 	},
 	{
 		id: "range",
@@ -168,5 +172,5 @@ export function clonePreset(preset: Preset): Preset {
 		const nid = idMap.get(id) ?? id;
 		draws.set(nid, new Float32Array(f));
 	}
-	return { id: preset.id, label: preset.label, nodes, edges, draws };
+	return { id: preset.id, label: preset.label, nodes, edges, draws, scene: preset.scene };
 }

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-	FIELD_SIZE,
+	DRAW_RES as RES, // the editor always works at the fixed draw resolution, whatever the detail level
 	NODE_DEFS,
-	RES,
 	applyFieldEffect,
 	defaultParams,
 	sculptDab,
@@ -78,7 +77,7 @@ function Slider({
 
 export default function DrawEditor({ initial, onCommit, onClose }: Props) {
 	const [working] = useState<Field>(() => {
-		const f = new Float32Array(FIELD_SIZE);
+		const f = new Float32Array(RES * RES);
 		if (initial) f.set(initial);
 		return f;
 	});
@@ -116,7 +115,7 @@ export default function DrawEditor({ initial, onCommit, onClose }: Props) {
 		const g = canvas.getContext("2d");
 		if (!g) return;
 		const img = g.createImageData(RES, RES);
-		for (let i = 0; i < FIELD_SIZE; i++) {
+		for (let i = 0; i < RES * RES; i++) {
 			const v = Math.round(Math.min(1, Math.max(0, working[i] ?? 0)) * 255);
 			img.data[i * 4] = v;
 			img.data[i * 4 + 1] = v;

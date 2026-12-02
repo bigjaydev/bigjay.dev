@@ -4,7 +4,7 @@ import {
 	COMBINE_MAX_INPUTS,
 	COMBINE_MIN_INPUTS,
 	NODE_DEFS,
-	RES,
+	fieldRes,
 	inputCountOf,
 	inputHandles,
 	inputLetter,
@@ -69,6 +69,7 @@ const CATEGORY_COLOR: Record<Category, string> = {
 	Combine: "#60828e",
 	Effect: "#344a58",
 	Value: "#b5651d",
+	Scene: "#2f86a8",
 	Output: "#101a1b",
 };
 
@@ -173,8 +174,12 @@ function HeightmapPreview({
 		if (!g) return;
 		const f = ctx.nodeFields.get(id);
 		if (!f) return;
-		const img = g.createImageData(RES, RES);
-		for (let i = 0; i < RES * RES; i++) {
+		// The graph can be evaluated at different detail levels, so size the canvas from the field itself.
+		const n = fieldRes(f);
+		if (canvas.width !== n) canvas.width = n;
+		if (canvas.height !== n) canvas.height = n;
+		const img = g.createImageData(n, n);
+		for (let i = 0; i < n * n; i++) {
 			const v = Math.round(Math.min(1, Math.max(0, f[i] ?? 0)) * 255);
 			img.data[i * 4] = v;
 			img.data[i * 4 + 1] = v;
@@ -189,7 +194,7 @@ function HeightmapPreview({
 	if (field) {
 		lo = Infinity;
 		hi = -Infinity;
-		for (let i = 0; i < RES * RES; i++) {
+		for (let i = 0; i < field.length; i++) {
 			const v = field[i] ?? 0;
 			if (v < lo) lo = v;
 			if (v > hi) hi = v;
@@ -214,9 +219,11 @@ function HeightmapPreview({
 			{field ? (
 				<canvas
 					ref={canvasRef}
-					width={RES}
-					height={RES}
+					width={fieldRes(field)}
+					height={fieldRes(field)}
 					className="tf-preview-canvas"
+					// Chunky pixels show a low detail level honestly; big maps are shrunk into the card, so smooth them.
+					style={fieldRes(field) >= 256 ? { imageRendering: "auto" } : undefined}
 					aria-label="Node heightmap preview"
 					onDoubleClick={onDoubleClick}
 				/>
@@ -236,6 +243,7 @@ export function ForgeNodeCard(props: NodeProps<ForgeNode>) {
 	const color = CATEGORY_COLOR[def.category];
 	const isDraw = data.kind === "draw";
 	const isValue = def.category === "Value";
+	const isScene = def.category === "Scene";
 	const isCombine = isCombineKind(data.kind);
 	const inputCount = inputCountOf(data.kind, data.inputCount);
 	const handles = inputHandles(data.kind, data.inputCount);
@@ -288,6 +296,13 @@ export function ForgeNodeCard(props: NodeProps<ForgeNode>) {
 						</p>
 						<p className="text-[8.5px] leading-relaxed text-neutral-500">
 							Wire this into any control's dot to drive it.
+						</p>
+					</div>
+				) : isScene ? (
+					<div className="border border-[#2f86a8]/50 bg-[#eef6fa] px-2 py-1.5">
+						<p className="text-[8.5px] tracking-[0.06em] uppercase text-[#2f86a8]">Scene effect · on</p>
+						<p className="text-[8.5px] leading-relaxed text-neutral-500">
+							Applies to the 3D view while this node is in the graph — no wiring needed.
 						</p>
 					</div>
 				) : (

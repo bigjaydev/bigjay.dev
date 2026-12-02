@@ -17,10 +17,13 @@ import "./terrain.css";
 import {
 	COMBINE_MIN_INPUTS,
 	NODE_DEFS,
-	PALETTE_GROUPS,
-	RES,
+	DETAIL_LEVELS,
+	DRAW_RES,
 	computeStats,
+	fieldRes,
 	factorKey,
+	isSceneKind,
+	type SceneKind,
 	inputCountOf,
 	inputHandles,
 	isCombineKind,
@@ -37,17 +40,22 @@ import { ForgeNodeCard, ForgeProvider, type ForgeNode } from "./NodeCard";
 import DrawEditor from "./DrawEditor";
 import TerrainView from "./TerrainView";
 import { PRESETS, clonePreset } from "./presets";
+import SidePanel, {
+	PALETTE_MIME,
+	activeSceneEffects,
+	normalizeScene,
+	sceneFromPreset,
+	type SceneState,
+} from "./SidePanel";
 
 // v2: landform nodes replaced the old paint-mask "draw-*" nodes, so v1 saves can't load.
 const STORAGE_KEY = "terrain-forge-v2";
 
 const nodeTypes = { forge: ForgeNodeCard };
 
-const PALETTE_MIME = "application/x-terrain-forge-node";
-
 function fieldToB64(field: Field): string {
-	const bytes = new Uint8Array(RES * RES);
-	for (let i = 0; i < RES * RES; i++) bytes[i] = Math.round(Math.min(1, Math.max(0, field[i] ?? 0)) * 255);
+	const bytes = new Uint8Array(field.length);
+	for (let i = 0; i < field.length; i++) bytes[i] = Math.round(Math.min(1, Math.max(0, field[i] ?? 0)) * 255);
 	let bin = "";
 	const CHUNK = 8192;
 	for (let i = 0; i < bytes.length; i += CHUNK) {
@@ -58,8 +66,8 @@ function fieldToB64(field: Field): string {
 
 function b64ToField(b64: string): Field {
 	const bin = atob(b64);
-	const field = new Float32Array(RES * RES);
-	for (let i = 0; i < RES * RES; i++) field[i] = bin.charCodeAt(i) / 255;
+	const field = new Float32Array(DRAW_RES * DRAW_RES);
+	for (let i = 0; i < field.length; i++) field[i] = bin.charCodeAt(i) / 255;
 	return field;
 }
 
@@ -67,9 +75,24 @@ interface SavedGraph {
 	nodes: ForgeNode[];
 	edges: Edge[];
 	draws: Record<string, string>;
+	detail?: string;
+	scene?: SceneState;
 }
 
-function loadInitial(): { nodes: ForgeNode[]; edges: Edge[]; draws: Map<string, Field> } {
+const DEFAULT_DETAIL = "medium";
+
+function loadDetail(): string {
+	try {
+		const raw = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+		const id = raw ? (JSON.parse(raw) as SavedGraph).detail : undefined;
+		if (id && DETAIL_LEVELS.some((d) => d.id === id)) return id;
+	} catch {
+		// fall through
+	}
+	return DEFAULT_DETAIL;
+}
+
+function loadInitial(): { nodes: ForgeNode[]; edges: Edge[]; draws: Map<string, Field>; scene: SceneState } {
 	try {
 		const raw = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
 		if (raw) {
@@ -83,23 +106,30 @@ function loadInitial(): { nodes: ForgeNode[]; edges: Edge[]; draws: Map<string, 
 						// skip a corrupt draw field
 					}
 				}
+				const scene = normalizeScene(saved.scene);
 				// Repair graphs saved with duplicate node ids (an earlier id-collision bug).
 				const seen = new Set<string>();
 				const nodes = saved.nodes.filter((n) => {
 					if (seen.has(n.id)) return false;
 					if (!n.data || !(n.data.kind in NODE_DEFS)) return false;
+					// Older saves had scene effects as graph nodes: move them to the Scene tab.
+					if (isSceneKind(n.data.kind)) {
+						const kind = n.data.kind;
+						scene[kind] = { on: true, params: { ...scene[kind].params, ...n.data.params } };
+						return false;
+					}
 					seen.add(n.id);
 					return true;
 				});
 				const edges = saved.edges.filter((e) => seen.has(e.source) && seen.has(e.target));
-				return { nodes, edges, draws };
+				return { nodes, edges, draws, scene };
 			}
 		}
 	} catch {
 		// fall through to the default preset
 	}
 	const preset = clonePreset(PRESETS[0]!);
-	return { nodes: preset.nodes, edges: preset.edges, draws: preset.draws };
+	return { nodes: preset.nodes, edges: preset.edges, draws: preset.draws, scene: sceneFromPreset(preset.scene) };
 }
 
 export default function TerrainForge() {
@@ -110,6 +140,14 @@ export default function TerrainForge() {
 	const [nodeFields, setNodeFields] = useState<Map<string, Field>>(new Map());
 	const [nodeMissing, setNodeMissing] = useState<Map<string, string[]>>(new Map());
 	const [nodeValues, setNodeValues] = useState<Map<string, number>>(new Map());
+	const [scene, setScene] = useState<SceneState>(initial.scene);
+	const sceneFx = useMemo(() => activeSceneEffects(scene), [scene]);
+	const toggleScene = useCallback((kind: SceneKind, on: boolean) => {
+		setScene((s) => ({ ...s, [kind]: { ...s[kind], on } }));
+	}, []);
+	const setSceneParam = useCallback((kind: SceneKind, key: string, value: number) => {
+		setScene((s) => ({ ...s, [kind]: { ...s[kind], params: { ...s[kind].params, [key]: value } } }));
+	}, []);
 	const [nodeDriven, setNodeDriven] = useState<Map<string, Map<string, number>>>(new Map());
 	const [evalError, setEvalError] = useState<string | null>(null);
 	const [drawVersion, setDrawVersion] = useState(0);
@@ -117,8 +155,12 @@ export default function TerrainForge() {
 	const [wireframe, setWireframe] = useState(false);
 	const [flat, setFlat] = useState(false);
 	const [spin, setSpin] = useState(false);
-	const [ocean, setOcean] = useState(false);
-	const [seaLevel, setSeaLevel] = useState(0.25);
+	const [detailId, setDetailId] = useState(loadDetail);
+	const detailIndex = Math.max(
+		0,
+		DETAIL_LEVELS.findIndex((d) => d.id === detailId),
+	);
+	const detailRes = DETAIL_LEVELS[detailIndex]!.res;
 	const [presetId, setPresetId] = useState(PRESETS[0]!.id);
 	const [split, setSplit] = useState(0.44);
 	const [editingId, setEditingId] = useState<string | null>(null);
@@ -141,7 +183,7 @@ export default function TerrainForge() {
 			const handles = inputHandles(node.data.kind, node.data.inputCount);
 			const unwired = nodeMissing.get(node.id)?.length === handles.length && handles.length > 0;
 			const f = nodeFields.get(node.id);
-			if (def.category !== "Value" && def.category !== "Output" && !unwired && f) {
+			if (def.outputs.length > 0 && def.category !== "Value" && !unwired && f) {
 				return { field: f, label: def.label, isNode: true };
 			}
 		}
@@ -249,6 +291,7 @@ export default function TerrainForge() {
 				})),
 				edges,
 				drawsRef.current,
+				detailRes,
 			);
 			setField(result.field);
 			setNodeFields(result.fields);
@@ -258,7 +301,7 @@ export default function TerrainForge() {
 			setEvalError(result.error);
 		}, 30);
 		return () => clearTimeout(timer);
-	}, [nodes, edges, drawVersion]);
+	}, [nodes, edges, drawVersion, detailRes]);
 
 	// Persist the graph (debounced).
 	useEffect(() => {
@@ -280,6 +323,8 @@ export default function TerrainForge() {
 					})),
 					edges,
 					draws,
+					detail: detailId,
+					scene,
 				};
 				localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
 			} catch {
@@ -287,7 +332,7 @@ export default function TerrainForge() {
 			}
 		}, 500);
 		return () => clearTimeout(timer);
-	}, [nodes, edges, drawVersion]);
+	}, [nodes, edges, drawVersion, detailId, scene]);
 
 	const registerCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
 		canvasRef.current = canvas;
@@ -321,7 +366,7 @@ export default function TerrainForge() {
 	const onDrop = useCallback(
 		(event: React.DragEvent) => {
 			const kind = event.dataTransfer.getData(PALETTE_MIME) as NodeKind;
-			if (!kind || !(kind in NODE_DEFS)) return;
+			if (!kind || !(kind in NODE_DEFS) || isSceneKind(kind)) return;
 			event.preventDefault();
 			const flow = flowRef.current;
 			if (!flow) return;
@@ -339,6 +384,7 @@ export default function TerrainForge() {
 			drawsRef.current = cloned.draws;
 			setNodes(cloned.nodes);
 			setEdges(cloned.edges);
+			setScene(sceneFromPreset(cloned.scene));
 			setPresetId(preset.id);
 			setDrawVersion((v) => v + 1);
 		},
@@ -370,13 +416,14 @@ export default function TerrainForge() {
 
 	const exportHeightmap = useCallback(() => {
 		if (!field) return;
+		const n = fieldRes(field);
 		const src = document.createElement("canvas");
-		src.width = RES;
-		src.height = RES;
+		src.width = n;
+		src.height = n;
 		const g = src.getContext("2d");
 		if (!g) return;
-		const img = g.createImageData(RES, RES);
-		for (let i = 0; i < RES * RES; i++) {
+		const img = g.createImageData(n, n);
+		for (let i = 0; i < n * n; i++) {
 			const v = Math.round(Math.min(1, Math.max(0, field[i] ?? 0)) * 255);
 			img.data[i * 4] = v;
 			img.data[i * 4 + 1] = v;
@@ -385,12 +432,14 @@ export default function TerrainForge() {
 		}
 		g.putImageData(img, 0, 0);
 		const out = document.createElement("canvas");
-		out.width = 512;
-		out.height = 512;
+		// Export at least 512px, or the native resolution when the detail level is higher.
+		const size = Math.max(512, n);
+		out.width = size;
+		out.height = size;
 		const og = out.getContext("2d");
 		if (!og) return;
 		og.imageSmoothingEnabled = false;
-		og.drawImage(src, 0, 0, 512, 512);
+		og.drawImage(src, 0, 0, size, size);
 		out.toBlob((blob) => {
 			if (!blob) return;
 			const url = URL.createObjectURL(blob);
@@ -512,12 +561,12 @@ export default function TerrainForge() {
 			>
 				<TerrainView
 					field={viewed.field}
+					detail={detailIndex}
 					exaggeration={exaggeration}
 					wireframe={wireframe}
 					flat={flat}
 					spin={spin}
-					ocean={ocean}
-					seaLevel={seaLevel}
+					effects={sceneFx}
 					registerCanvas={registerCanvas}
 				/>
 
@@ -549,24 +598,20 @@ export default function TerrainForge() {
 						<input type="checkbox" checked={spin} onChange={(e) => setSpin(e.target.checked)} />
 						Spin
 					</label>
-					<label className="flex cursor-default items-center gap-1">
-						<input type="checkbox" checked={ocean} onChange={(e) => setOcean(e.target.checked)} />
-						Ocean
-					</label>
-					<label className={`flex items-center gap-1.5 ${ocean ? "" : "opacity-40"}`}>
-						Sea level
-						<input
-							type="range"
-							className="w-24 accent-[#2f86a8]"
-							min={0}
-							max={1}
-							step={0.01}
-							value={seaLevel}
-							disabled={!ocean}
-							onChange={(e) => setSeaLevel(Number(e.target.value))}
-							aria-label="Sea level"
-						/>
-						<span className="tabular-nums">{seaLevel.toFixed(2)}</span>
+					<label className="flex items-center gap-1.5">
+						Detail
+						<select
+							className="border border-neutral-950 bg-white px-1.5 py-1 text-[10px] uppercase"
+							value={detailId}
+							onChange={(e) => setDetailId(e.target.value)}
+							aria-label="Terrain detail level"
+						>
+							{DETAIL_LEVELS.map((d) => (
+								<option key={d.id} value={d.id}>
+									{d.label}
+								</option>
+							))}
+						</select>
 					</label>
 					<span className="ml-auto flex flex-wrap items-center gap-2">
 						<select
@@ -656,47 +701,17 @@ export default function TerrainForge() {
 							forceColorMode="light"
 						>
 							<Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#b1c2c9" />
-							<Controls showInteractive={false} />
+							<Controls showInteractive={false} position="bottom-right" />
 						</ReactFlow>
 					</ForgeProvider>
 				</div>
 
-				<aside className="absolute top-3 left-3 z-10 max-h-[calc(100%-24px)] w-44 overflow-y-auto border border-neutral-950 bg-white/95 p-2 shadow-[3px_3px_0_rgba(16,26,27,0.12)]">
-					<p className="font-meta mb-2 text-[9.5px] tracking-[0.1em] uppercase text-neutral-500">
-						Drag onto canvas
-					</p>
-					{PALETTE_GROUPS.map((group) => (
-						<div key={group.category} className="mb-2.5">
-							<p className="font-meta mb-1 text-[8.5px] tracking-[0.1em] uppercase text-neutral-400">
-								{group.category}
-							</p>
-							<div className="grid grid-cols-1 gap-1">
-								{group.kinds.map((kind) => (
-									<div
-										key={kind}
-										draggable
-										title={`${NODE_DEFS[kind].blurb} — drag onto the canvas`}
-										onDragStart={(e) => {
-											e.dataTransfer.setData(PALETTE_MIME, kind);
-											e.dataTransfer.setData("text/plain", NODE_DEFS[kind].label);
-											e.dataTransfer.effectAllowed = "copy";
-										}}
-										className="cursor-default select-none border border-neutral-950 bg-white px-2 py-1 text-left text-[10px] tracking-wide hover:bg-[#d5e0e6]"
-									>
-										{NODE_DEFS[kind].label}
-									</div>
-								))}
-							</div>
-						</div>
-					))}
-					<button
-						type="button"
-						onClick={resetAll}
-						className="mt-1 w-full border border-neutral-950 bg-neutral-100 px-2 py-1 text-[10px] tracking-wide hover:bg-white"
-					>
-						Reset graph
-					</button>
-				</aside>
+				<SidePanel
+					scene={scene}
+					onSceneToggle={toggleScene}
+					onSceneParam={setSceneParam}
+					onReset={resetAll}
+				/>
 
 				{editingId ? (
 					<DrawEditor

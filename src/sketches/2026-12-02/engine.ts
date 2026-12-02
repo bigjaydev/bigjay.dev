@@ -3,12 +3,65 @@
  * No React / DOM here: fields are Float32Array(RES*RES), values nominally 0..1.
  */
 
-export const RES = 128;
-export const FIELD_SIZE = RES * RES;
+/** Fixed resolution for hand-drawn heightmaps (the Custom Draw editor always works at this size). */
+export const DRAW_RES = 128;
+
+/**
+ * Resolution the graph is currently being evaluated at. This is only ever different from DRAW_RES
+ * *during* `evaluateHeightmap` (which sets it for the duration of the call and restores it), so the
+ * generators, effects and combiners can keep using RES / FIELD_SIZE unchanged. Everything outside the
+ * engine reads a field's size from the field itself (`fieldRes`).
+ */
+export let RES = DRAW_RES;
+export let FIELD_SIZE = RES * RES;
+
+function setResolution(n: number) {
+	RES = n;
+	FIELD_SIZE = n * n;
+}
+
+/** Detail levels offered in the UI: the grid size the whole graph is evaluated at. */
+export const DETAIL_LEVELS = [
+	{ id: "low", label: "Low · 64", res: 64 },
+	{ id: "medium", label: "Medium · 128", res: 128 },
+	{ id: "high", label: "High · 256", res: 256 },
+	{ id: "ultra", label: "Ultra · 512", res: 512 },
+] as const;
+
+/** Side length of a square field. */
+export function fieldRes(field: ArrayLike<number>): number {
+	return Math.round(Math.sqrt(field.length));
+}
+
+/** Bilinear resample of a square field to another size (used to bring drawn maps to the evaluation res). */
+export function resampleField(src: Float32Array, dstRes: number): Float32Array {
+	const srcRes = fieldRes(src);
+	if (srcRes === dstRes) return new Float32Array(src);
+	const out = new Float32Array(dstRes * dstRes);
+	const scale = (srcRes - 1) / Math.max(1, dstRes - 1);
+	for (let y = 0; y < dstRes; y++) {
+		const fy = y * scale;
+		const y0 = Math.min(srcRes - 1, Math.floor(fy));
+		const y1 = Math.min(srcRes - 1, y0 + 1);
+		const ty = fy - y0;
+		for (let x = 0; x < dstRes; x++) {
+			const fx = x * scale;
+			const x0 = Math.min(srcRes - 1, Math.floor(fx));
+			const x1 = Math.min(srcRes - 1, x0 + 1);
+			const tx = fx - x0;
+			const a = src[y0 * srcRes + x0]!;
+			const b = src[y0 * srcRes + x1]!;
+			const c = src[y1 * srcRes + x0]!;
+			const d = src[y1 * srcRes + x1]!;
+			out[y * dstRes + x] = (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
+		}
+	}
+	return out;
+}
 
 export type Field = Float32Array;
 
-export type Category = "Noise" | "Landform" | "Drawn" | "Combine" | "Effect" | "Value" | "Output";
+export type Category = "Noise" | "Landform" | "Drawn" | "Combine" | "Effect" | "Scene" | "Value" | "Output";
 
 export type NodeKind =
 	| "fbm"
@@ -40,6 +93,12 @@ export type NodeKind =
 	| "normalize"
 	| "terrace"
 	| "addnoise"
+	| "ocean"
+	| "clouds"
+	| "fog"
+	| "weather"
+	| "time"
+	| "lighting"
 	| "constant"
 	| "output";
 
@@ -395,6 +454,67 @@ export const NODE_DEFS: Record<NodeKind, NodeDef> = {
 		],
 	},
 
+	ocean: {
+		kind: "ocean",
+		label: "Ocean",
+		category: "Scene",
+		blurb: "Floods the 3D view below its level. Just having this node in the graph turns the ocean on — no wiring needed.",
+		inputs: [],
+		outputs: [],
+		params: [P("level", "Level", 0, 1, 0.01, 0.25)],
+	},
+	clouds: {
+		kind: "clouds",
+		label: "Clouds",
+		category: "Scene",
+		blurb: "A drifting cloud layer above the terrain.",
+		inputs: [],
+		outputs: [],
+		params: [
+			P("coverage", "Coverage", 0, 1, 0.01, 0.5),
+			P("height", "Height", 0, 1, 0.01, 0.6),
+			P("size", "Size", 0.4, 2, 0.01, 1),
+			P("opacity", "Opacity", 0, 1, 0.01, 0.75),
+		],
+	},
+	fog: {
+		kind: "fog",
+		label: "Fog",
+		category: "Scene",
+		blurb: "Thickens the haze until distant terrain fades out.",
+		inputs: [],
+		outputs: [],
+		params: [P("density", "Density", 0, 1, 0.01, 0.45)],
+	},
+	weather: {
+		kind: "weather",
+		label: "Weather",
+		category: "Scene",
+		blurb: "Rain falling over the terrain. Wind pushes the rain sideways and quickens the clouds.",
+		inputs: [],
+		outputs: [],
+		params: [P("rain", "Rain", 0, 1, 0.01, 0.4), P("wind", "Wind", 0, 1, 0.01, 0.3)],
+	},
+
+	time: {
+		kind: "time",
+		label: "Time of Day",
+		category: "Scene",
+		blurb: "Moves the sun across the sky. Low sun is warm and dim, midday is bright and neutral.",
+		inputs: [],
+		outputs: [],
+		params: [P("time", "Time", 0, 1, 0.01, 0.35)],
+	},
+	lighting: {
+		kind: "lighting",
+		label: "Lighting",
+		category: "Scene",
+		blurb: "How strong the sun and the ambient light are.",
+		inputs: [],
+		outputs: [],
+		params: [P("sun", "Sun", 0, 2, 0.01, 1), P("ambient", "Ambient", 0, 2, 0.01, 1)],
+	},
+
 	constant: {
 		kind: "constant",
 		label: "Value",
@@ -428,6 +548,14 @@ export const PALETTE_GROUPS: { category: Category; kinds: NodeKind[] }[] = [
 	{ category: "Value", kinds: ["constant"] },
 	{ category: "Output", kinds: ["output"] },
 ];
+
+/** Scene effects live in the side panel's Scene tab (not the graph); NODE_DEFS still holds their controls. */
+export const SCENE_KINDS = ["ocean", "clouds", "fog", "weather", "time", "lighting"] as const;
+export type SceneKind = (typeof SCENE_KINDS)[number];
+
+export function isSceneKind(kind: string): kind is SceneKind {
+	return (SCENE_KINDS as readonly string[]).includes(kind);
+}
 
 export function defaultParams(kind: NodeKind): Record<string, number> {
 	const out: Record<string, number> = {};
@@ -526,7 +654,7 @@ export function mapDrivenValue(def: ParamDef, v: number): number {
 }
 
 export function createDrawField(): Field {
-	return new Float32Array(FIELD_SIZE);
+	return new Float32Array(DRAW_RES * DRAW_RES);
 }
 
 export function isDrawnKind(kind: NodeKind): boolean {
@@ -1015,11 +1143,12 @@ function applyEffect(kind: NodeKind, prm: Record<string, number>, src: Field, ou
 			for (let i = 0; i < FIELD_SIZE; i++) out[i] = 1 - src[i];
 			break;
 		case "blur":
-			out.set(blurField(src, pget(prm, "radius", 2)));
+			// Radii are authored in 128-grid pixels; scale so the blur looks the same at any detail level.
+			out.set(blurField(src, (pget(prm, "radius", 2) * RES) / DRAW_RES));
 			break;
 		case "sharpen": {
 			const amount = pget(prm, "amount", 0.8);
-			const b = blurField(src, pget(prm, "radius", 1));
+			const b = blurField(src, (pget(prm, "radius", 1) * RES) / DRAW_RES);
 			for (let i = 0; i < FIELD_SIZE; i++) out[i] = clamp01(src[i] + amount * (src[i] - b[i]));
 			break;
 		}
@@ -1192,6 +1321,12 @@ export interface GraphEdge {
 	targetHandle?: string | null;
 }
 
+/** A scene-effect node (Ocean, Clouds, …) present in the graph, with its effective parameters. */
+export interface SceneEffect {
+	kind: NodeKind;
+	params: Record<string, number>;
+}
+
 export interface EvalResult {
 	field: Field;
 	outputId: string | null;
@@ -1202,17 +1337,34 @@ export interface EvalResult {
 	missing: Map<string, string[]>;
 	/** Scalar output (0..1) for every Value node, keyed by node id. */
 	values: Map<string, number>;
+	/** Scene-effect nodes present in the graph, with their effective (driven) parameters. */
+	scene: SceneEffect[];
 	/** Effective (driven) parameter values: node id → param key → value. Only wired controls appear. */
 	driven: Map<string, Map<string, number>>;
 }
 
 const zeros = () => new Float32Array(FIELD_SIZE);
 
+/**
+ * Evaluate the graph at `res` × `res` (the "detail level"). The module-level RES / FIELD_SIZE are
+ * switched to `res` for the duration of the call, then restored, so all returned fields are `res` wide.
+ */
 export function evaluateHeightmap(
 	nodes: GraphNode[],
 	edges: GraphEdge[],
 	draws: Map<string, Field>,
+	res: number = DRAW_RES,
 ): EvalResult {
+	const prev = RES;
+	setResolution(res);
+	try {
+		return evaluateGraph(nodes, edges, draws);
+	} finally {
+		setResolution(prev);
+	}
+}
+
+function evaluateGraph(nodes: GraphNode[], edges: GraphEdge[], draws: Map<string, Field>): EvalResult {
 	const byId = new Map(nodes.map((n) => [n.id, n]));
 	const outputs = nodes.filter((n) => n.kind === "output");
 
@@ -1298,9 +1450,9 @@ export function evaluateHeightmap(
 			genLandform(node.kind, prm, result);
 		} else if (def.category === "Drawn") {
 			// Custom Draw node: its output is the heightmap painted in the editor.
+			// Drawn maps live at the fixed draw resolution; resample to the current detail level.
 			const painted = draws.get(id);
-			result = zeros();
-			if (painted) result.set(painted);
+			result = painted ? resampleField(painted, RES) : zeros();
 		} else if (def.category === "Combine") {
 			result = zeros();
 			const wired = inputHandles(node.kind, node.inputCount).map((h) => {
@@ -1311,8 +1463,8 @@ export function evaluateHeightmap(
 		} else if (def.category === "Effect") {
 			result = zeros();
 			applyEffect(node.kind, prm, input("in0"), result);
-		} else if (def.category === "Value") {
-			// Scalar node — no heightmap. Its value is resolved via evalValue (see `values` below).
+		} else if (def.category === "Value" || def.category === "Scene") {
+			// No heightmap. Value nodes resolve via evalValue; scene effects via `scene` below.
 			result = zeros();
 		} else {
 			// Output: pass through its input.
@@ -1334,6 +1486,13 @@ export function evaluateHeightmap(
 		if (v !== null) values.set(n.id, v);
 	}
 
+	// Scene effects: their mere presence switches them on; sliders (or wired-in Value nodes) set how strong.
+	const scene: SceneEffect[] = [];
+	for (const n of nodes) {
+		if (NODE_DEFS[n.kind].category !== "Scene") continue;
+		scene.push({ kind: n.kind, params: effectiveParams(n) });
+	}
+
 	const missing = new Map<string, string[]>();
 	for (const n of nodes) {
 		const inputs = inputHandles(n.kind, n.inputCount);
@@ -1353,23 +1512,25 @@ export function evaluateHeightmap(
 			fields: memo,
 			missing,
 			values,
+			scene,
 			driven,
 		};
 	}
 	const outNode = outputs[0]!;
 	const field = evalNode(outNode.id);
-	return { field, outputId: outNode.id, error: null, fields: memo, missing, values, driven };
+	return { field, outputId: outNode.id, error: null, fields: memo, missing, values, scene, driven };
 }
 
 export function computeStats(field: Field): { min: number; max: number; mean: number } {
 	let lo = Infinity;
 	let hi = -Infinity;
 	let sum = 0;
-	for (let i = 0; i < FIELD_SIZE; i++) {
-		const v = field[i];
+	const n = field.length;
+	for (let i = 0; i < n; i++) {
+		const v = field[i]!;
 		if (v < lo) lo = v;
 		if (v > hi) hi = v;
 		sum += v;
 	}
-	return { min: lo, max: hi, mean: sum / FIELD_SIZE };
+	return { min: lo, max: hi, mean: sum / Math.max(1, n) };
 }
