@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
 	Color,
 	DoubleSide,
@@ -10,6 +10,7 @@ import {
 	NoToneMapping,
 	Object3D,
 	PMREMGenerator,
+	Vector3,
 	ShadowMaterial,
 	SpotLight,
 	type Material,
@@ -25,10 +26,13 @@ import {
 	WINDOWS,
 	corrugationRibs,
 	createGround,
+	createRidge,
+	makeRidgeBump,
 	makeSandMaps,
 	scatterRubble,
 	makeSkyMap,
 	makeWoodMap,
+	smoothstep,
 	type Rib,
 } from "./build";
 
@@ -378,61 +382,137 @@ function Studio() {
 	return null;
 }
 
-function CameraRig() {
+const RADIUS = 12.8;
+const ANGLE_START = -1.18;
+const ANGLE_END = 1.02;
+const FADE_END = 0.2;
+
+function scrollFade(progress: number) {
+	return smoothstep(0.01, FADE_END, progress);
+}
+
+function scrollTurn(progress: number) {
+	if (progress <= FADE_END) return 0;
+	return Math.min(1, (progress - FADE_END) / (1 - FADE_END));
+}
+
+type Note = {
+	label: string;
+	at: Vector3;
+	start: number;
+	end: number;
+	rise: number;
+};
+
+const NOTES: Note[] = [
+	{
+		label: "Verandah",
+		at: new Vector3((GLASS_X + L / 2) / 2, FLOOR + LIFT, D / 2 + 2.52),
+		start: 0.05,
+		end: 0.26,
+		rise: 248,
+	},
+	{
+		label: "Glazed wall",
+		at: new Vector3(2.1, GLASS_MID + LIFT, D / 2),
+		start: 0.2,
+		end: 0.42,
+		rise: 268,
+	},
+	{
+		label: "Bedroom",
+		at: new Vector3(WINDOWS.bed.x, WINDOWS.bed.y + LIFT, D / 2 + 0.06),
+		start: 0.36,
+		end: 0.58,
+		rise: 176,
+	},
+	{
+		label: "Glass end",
+		at: new Vector3(L / 2, GLASS_MID + LIFT, 0.15),
+		start: 0.5,
+		end: 0.72,
+		rise: 312,
+	},
+	{
+		label: "Roof",
+		at: new Vector3(0.6, 3.4 + LIFT, D / 2),
+		start: 0.64,
+		end: 0.9,
+		rise: 224,
+	},
+];
+
+function CameraRig({ progress }: { progress: RefObject<number> }) {
+	const { camera } = useThree();
+	const look = useRef(new Vector3());
+	const right = useRef(new Vector3());
+	const up = useRef(new Vector3());
+
+	useFrame(() => {
+		const orbit = ANGLE_START + (ANGLE_END - ANGLE_START) * scrollTurn(progress.current);
+		camera.position.set(Math.sin(orbit) * RADIUS, 2.12, Math.cos(orbit) * RADIUS);
+		look.current.set(0.1, 1.2, 0.15);
+		camera.lookAt(look.current);
+		right.current.set(1, 0, 0).applyQuaternion(camera.quaternion);
+		up.current.set(0, 1, 0).applyQuaternion(camera.quaternion);
+		look.current.addScaledVector(right.current, -4.8);
+		look.current.addScaledVector(up.current, 2.5);
+		camera.lookAt(look.current);
+		camera.updateMatrixWorld();
+	});
+
+	return null;
+}
+
+function NoteRig({
+	progress,
+	paths,
+	labels,
+}: {
+	progress: RefObject<number>;
+	paths: RefObject<(SVGPathElement | null)[]>;
+	labels: RefObject<(SVGTextElement | null)[]>;
+}) {
 	const { camera, gl } = useThree();
-	const angle = useRef(1.18);
-	const radius = useRef(9.4);
-	const dragging = useRef(false);
-	const lastX = useRef(0);
-	const reduced = useRef(false);
+	const point = useRef(new Vector3());
 
-	useEffect(() => {
-		reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		const el = gl.domElement;
-		el.style.cursor = "grab";
-
-		const down = (event: PointerEvent) => {
-			dragging.current = true;
-			lastX.current = event.clientX;
-			el.style.cursor = "grabbing";
-		};
-		const move = (event: PointerEvent) => {
-			if (!dragging.current) return;
-			angle.current -= (event.clientX - lastX.current) * 0.0052;
-			lastX.current = event.clientX;
-		};
-		const up = () => {
-			dragging.current = false;
-			el.style.cursor = "grab";
-		};
-		const wheel = (event: WheelEvent) => {
-			event.preventDefault();
-			const next = radius.current + event.deltaY * 0.006;
-			radius.current = Math.min(20, Math.max(6.2, next));
-		};
-
-		el.addEventListener("pointerdown", down);
-		el.addEventListener("pointermove", move);
-		window.addEventListener("pointerup", up);
-		el.addEventListener("wheel", wheel, { passive: false });
-		return () => {
-			el.removeEventListener("pointerdown", down);
-			el.removeEventListener("pointermove", move);
-			window.removeEventListener("pointerup", up);
-			el.removeEventListener("wheel", wheel);
-		};
-	}, [gl]);
-
-	useFrame((_, delta) => {
-		if (!dragging.current && !reduced.current) angle.current += delta * 0.13;
-		const orbit = angle.current;
-		const distance = radius.current;
-		camera.position.set(
-			Math.sin(orbit) * distance,
-			1.68 + Math.sin(orbit * 0.5) * 0.04,
-			Math.cos(orbit) * distance,
-		);
-		camera.lookAt(0.2, 1.12, 0.04);
+	useFrame(() => {
+		const width = gl.domElement.clientWidth;
+		const height = gl.domElement.clientHeight;
+		const amount = progress.current;
+		NOTES.forEach((note, index) => {
+			const path = paths.current[index];
+			const label = labels.current[index];
+			if (!path || !label) return;
+			point.current.copy(note.at).project(camera);
+			const hidden = point.current.z > 1;
+			const t = hidden ? 0 : smoothstep(note.start, note.end, scrollTurn(amount));
+			if (t <= 0.001) {
+				path.style.visibility = "hidden";
+				label.style.visibility = "hidden";
+				return;
+			}
+			const x = (point.current.x * 0.5 + 0.5) * width;
+			const y = (-point.current.y * 0.5 + 0.5) * height;
+			const room = Math.max(56, y - 24);
+			const rise = Math.min(note.rise, room);
+			const dir = x > width * 0.58 ? -1 : 1;
+			const x2 = x + dir * 46;
+			const y2 = y - rise;
+			path.setAttribute(
+				"d",
+				`M ${x.toFixed(1)} ${y.toFixed(1)} L ${x.toFixed(1)} ${y2.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+			);
+			const length = path.getTotalLength();
+			path.style.strokeDasharray = `${length}`;
+			path.style.strokeDashoffset = `${length * (1 - t)}`;
+			path.style.visibility = "visible";
+			label.setAttribute("x", (x2 + dir * 8).toFixed(1));
+			label.setAttribute("y", (y2 - 7).toFixed(1));
+			label.setAttribute("text-anchor", dir < 0 ? "end" : "start");
+			label.style.opacity = String(smoothstep(0.76, 0.96, t));
+			label.style.visibility = t > 0.74 ? "visible" : "hidden";
+		});
 	});
 
 	return null;
@@ -1009,6 +1089,53 @@ function Clearing({ mats }: { mats: Mats }) {
 }
 
 
+function Ridge() {
+	const geometry = useMemo(() => createRidge(), []);
+	const material = useMemo(() => {
+		const bump = makeRidgeBump();
+		const mat = new MeshStandardMaterial({
+			color: "#d5c7b4",
+			roughness: 0.96,
+			metalness: 0,
+			bumpMap: bump,
+			bumpScale: 0.42,
+		});
+		mat.onBeforeCompile = (shader) => {
+			shader.vertexShader = shader.vertexShader
+				.replace("#include <common>", "#include <common>\nvarying vec3 vRidgeWorld;")
+				.replace(
+					"#include <worldpos_vertex>",
+					"#include <worldpos_vertex>\nvRidgeWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+				);
+			shader.fragmentShader = shader.fragmentShader
+				.replace("#include <common>", "#include <common>\nvarying vec3 vRidgeWorld;")
+				.replace(
+					"#include <opaque_fragment>",
+					`float foot = 1.0 - smoothstep(0.04, 2.8, vRidgeWorld.y);
+					float crest = smoothstep(6.4, 10.5, vRidgeWorld.y);
+					float wing = smoothstep(16.0, 30.0, abs(vRidgeWorld.x));
+					float away = smoothstep(-38.0, -52.0, vRidgeWorld.z);
+					float fade = clamp(max(foot, max(crest * 0.85, max(wing, away))), 0.0, 1.0);
+					outgoingLight = mix(outgoingLight, vec3(0.957, 0.953, 0.941), fade);
+					#include <opaque_fragment>`,
+				);
+		};
+		mat.userData.bump = bump;
+		return mat;
+	}, []);
+
+	useEffect(() => {
+		return () => {
+			geometry.dispose();
+			const bump = material.userData.bump as { dispose: () => void } | undefined;
+			bump?.dispose();
+			material.dispose();
+		};
+	}, [geometry, material]);
+
+	return <mesh geometry={geometry} material={material} receiveShadow />;
+}
+
 function House({ mats }: { mats: Mats }) {
 	const ribs = useMemo(() => corrugationRibs(), []);
 	return (
@@ -1025,21 +1152,135 @@ function House({ mats }: { mats: Mats }) {
 
 export default function Dwelling() {
 	const mats = useStudioMaterials();
+	const progress = useRef(0);
+	const copy = useRef<HTMLDivElement>(null);
+	const scene = useRef<HTMLDivElement>(null);
+	const paths = useRef<(SVGPathElement | null)[]>([]);
+	const labels = useRef<(SVGTextElement | null)[]>([]);
+
+	useEffect(() => {
+		const read = () => {
+			const max = document.documentElement.scrollHeight - window.innerHeight;
+			progress.current = max <= 0 ? 0 : window.scrollY / max;
+			const fade = String(scrollFade(progress.current));
+			if (copy.current) copy.current.style.opacity = fade;
+			if (scene.current) scene.current.style.opacity = fade;
+		};
+		read();
+		window.addEventListener("scroll", read, { passive: true });
+		window.addEventListener("resize", read);
+		return () => {
+			window.removeEventListener("scroll", read);
+			window.removeEventListener("resize", read);
+		};
+	}, []);
 
 	return (
-		<div
-			role="application"
-			aria-label="Container house. Drag to orbit, scroll to move closer."
-			style={{
-				position: "relative",
-				height: "100dvh",
-				minHeight: 480,
-				overflow: "hidden",
-				background: PAPER,
-				touchAction: "none",
-				userSelect: "none",
-			}}
-		>
+		<>
+			<div style={{ height: "340vh" }} />
+			<div
+				role="application"
+				aria-label="Container house. Scroll to turn around the front."
+				style={{
+					position: "fixed",
+					inset: 0,
+					overflow: "hidden",
+					background: PAPER,
+					userSelect: "none",
+				}}
+			>
+			<div
+				ref={copy}
+				style={{
+					position: "absolute",
+					top: 108,
+					left: 168,
+					zIndex: 4,
+					maxWidth: 280,
+					pointerEvents: "none",
+					color: "#101a1b",
+					opacity: 0,
+				}}
+			>
+				<p
+					style={{
+						margin: 0,
+						fontFamily: "var(--font-mono), ui-monospace, monospace",
+						fontSize: 11,
+						letterSpacing: "0.14em",
+						textTransform: "uppercase",
+						color: "#5c6568",
+					}}
+				>
+					4 December 2026
+				</p>
+				<h1
+					style={{
+						margin: "10px 0 0",
+						fontFamily: "var(--font-display), Georgia, serif",
+						fontWeight: 400,
+						fontSize: 44,
+						lineHeight: 1.02,
+						letterSpacing: "-0.02em",
+					}}
+				>
+					Dwelling
+				</h1>
+				<p
+					style={{
+						margin: "12px 0 0",
+						maxWidth: 250,
+						fontFamily: "var(--font-body), sans-serif",
+						fontSize: 14,
+						lineHeight: 1.5,
+						color: "#3a454b",
+					}}
+				>
+					A glass room lifted over a patch of sand, with a low ridge fading out behind it.
+				</p>
+			</div>
+			<svg
+				aria-hidden="true"
+				style={{
+					position: "absolute",
+					inset: 0,
+					zIndex: 3,
+					width: "100%",
+					height: "100%",
+					overflow: "visible",
+					pointerEvents: "none",
+				}}
+			>
+				{NOTES.map((note, index) => (
+					<g key={note.label}>
+						<path
+							ref={(node) => {
+								paths.current[index] = node;
+							}}
+							fill="none"
+							stroke="#101a1b"
+							strokeWidth={1.25}
+							style={{ visibility: "hidden" }}
+						/>
+						<text
+							ref={(node) => {
+								labels.current[index] = node;
+							}}
+							fill="#101a1b"
+							style={{
+								visibility: "hidden",
+								fontFamily: "var(--font-mono), ui-monospace, monospace",
+								fontSize: 11,
+								letterSpacing: "0.14em",
+								textTransform: "uppercase",
+							}}
+						>
+							{note.label}
+						</text>
+					</g>
+				))}
+			</svg>
+			<div ref={scene} style={{ position: "absolute", inset: 0, opacity: 0 }}>
 			<Canvas
 				dpr={[1, 1.6]}
 				shadows="soft"
@@ -1076,9 +1317,13 @@ export default function Dwelling() {
 					shadow-intensity={0.48}
 				/>
 				<Clearing mats={mats} />
+				<Ridge />
 				<House mats={mats} />
-				<CameraRig />
+				<CameraRig progress={progress} />
+				<NoteRig progress={progress} paths={paths} labels={labels} />
 			</Canvas>
-		</div>
+			</div>
+			</div>
+		</>
 	);
 }

@@ -687,6 +687,93 @@ function mulberry32(seed: number) {
 	};
 }
 
+/** Long ridge behind the house. The foot stays low so it can fade into the white ground. */
+export function createRidge(): BufferGeometry {
+	const cols = 160;
+	const rows = 96;
+	const x0 = -32;
+	const x1 = 32;
+	const zNear = -18;
+	const zFar = -54;
+	const positions: number[] = [];
+	const uvs: number[] = [];
+	const indices: number[] = [];
+
+	const heightAt = (x: number, z: number) => {
+		const depth = (zNear - z) / (zNear - zFar);
+		const along = x / 22;
+		const spine = Math.exp(-along * along * 0.38);
+		const rise = Math.exp(-((depth - 0.46) ** 2) / 0.085);
+		const crest = Math.pow(rise, 0.5);
+		const roll = 0.86 + 0.14 * Math.cos(along * 1.7 + 0.6);
+		const grain =
+			(valueNoise(x * 0.16 + 2.2, z * 0.14) - 0.5) * 1.25 +
+			(valueNoise(x * 0.42 - 1.4, z * 0.36 + 6) - 0.5) * 0.48 +
+			(valueNoise(x * 0.95 + 4, z * 0.8 - 2) - 0.5) * 0.18;
+		let h = (crest * roll * 8.4 + grain * (0.45 + crest)) * spine;
+		h *= smoothstep(0, 0.28, depth);
+		h *= smoothstep(1, 0.78, depth);
+		return Math.max(0, h);
+	};
+
+	for (let iz = 0; iz <= rows; iz++) {
+		const z = zFar + ((zNear - zFar) * iz) / rows;
+		for (let ix = 0; ix <= cols; ix++) {
+			const x = x0 + ((x1 - x0) * ix) / cols;
+			positions.push(x, heightAt(x, z), z);
+			uvs.push(x * 0.14, z * 0.14);
+		}
+	}
+
+	const stride = cols + 1;
+	for (let iz = 0; iz < rows; iz++) {
+		for (let ix = 0; ix < cols; ix++) {
+			const a = ix + iz * stride;
+			const b = a + 1;
+			const c = a + stride;
+			const d = c + 1;
+			indices.push(a, c, b, b, c, d);
+		}
+	}
+
+	const geo = new BufferGeometry();
+	geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+	geo.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+	geo.setIndex(indices);
+	geo.computeVertexNormals();
+	return geo;
+}
+
+export function makeRidgeBump(): CanvasTexture {
+	const size = 256;
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const g = canvas.getContext("2d");
+	if (!g) throw new Error("ridge bump");
+	const image = g.createImageData(size, size);
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) {
+			const n =
+				valueNoise(x * 0.08, y * 0.08) * 0.55 +
+				valueNoise(x * 0.22 + 4, y * 0.22) * 0.3 +
+				valueNoise(x * 0.55 - 2, y * 0.55) * 0.15;
+			const shade = Math.max(0, Math.min(255, Math.round(n * 255)));
+			const i = (y * size + x) * 4;
+			image.data[i] = shade;
+			image.data[i + 1] = shade;
+			image.data[i + 2] = shade;
+			image.data[i + 3] = 255;
+		}
+	}
+	g.putImageData(image, 0, 0);
+	const tex = new CanvasTexture(canvas);
+	tex.wrapS = RepeatWrapping;
+	tex.wrapT = RepeatWrapping;
+	tex.colorSpace = NoColorSpace;
+	return tex;
+}
+
 export function makeSkyMap(): CanvasTexture {
 	const canvas = document.createElement("canvas");
 	canvas.width = 1024;
