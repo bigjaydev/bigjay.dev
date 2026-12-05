@@ -1,5 +1,13 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import {
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+	type RefObject,
+} from "react";
 import {
 	Color,
 	DoubleSide,
@@ -11,6 +19,7 @@ import {
 	Object3D,
 	PMREMGenerator,
 	Vector3,
+	Vector4,
 	ShadowMaterial,
 	SpotLight,
 	type Material,
@@ -34,6 +43,7 @@ import {
 	makeWoodMap,
 	smoothstep,
 	type Rib,
+	type Span,
 } from "./build";
 
 /** Gap between the gravel and the chassis. The house sits on piers in this space. */
@@ -218,7 +228,16 @@ function useStudioMaterials() {
 		const deckX1 = L / 2 - 0.06;
 		const deckZ0 = D / 2 + 0.02;
 		const deckZ1 = D / 2 + 2.52;
+		const deckBox = new Vector4(deckX0, deckX1, deckZ0, deckZ1);
+		const wingA = new Vector4(0, -1, 0, 0);
+		const wingB = new Vector4(0, -1, 0, 0);
+		const wingC = new Vector4(0, -1, 0, 0);
+		ground.userData.footprints = { deck: deckBox, wings: [wingA, wingB, wingC] };
 		ground.onBeforeCompile = (shader) => {
+			shader.uniforms.uDeck = { value: deckBox };
+			shader.uniforms.uWingA = { value: wingA };
+			shader.uniforms.uWingB = { value: wingB };
+			shader.uniforms.uWingC = { value: wingC };
 			shader.vertexShader = shader.vertexShader
 				.replace(
 					"#include <common>",
@@ -232,6 +251,10 @@ function useStudioMaterials() {
 				.replace(
 					"#include <common>",
 					`#include <common>
+uniform vec4 uDeck;
+uniform vec4 uWingA;
+uniform vec4 uWingB;
+uniform vec4 uWingC;
 varying vec3 vGroundWorld;
 varying float vEdge;
 float footprint(float x, float z, float x0, float x1, float z0, float z1) {
@@ -245,8 +268,11 @@ float footprint(float x, float z, float x0, float x1, float z0, float z1) {
 					"#include <opaque_fragment>",
 					`float under = max(
 	footprint(vGroundWorld.x, vGroundWorld.z, ${houseX0.toFixed(3)}, ${houseX1.toFixed(3)}, ${houseZ0.toFixed(3)}, ${houseZ1.toFixed(3)}),
-	footprint(vGroundWorld.x, vGroundWorld.z, ${deckX0.toFixed(3)}, ${deckX1.toFixed(3)}, ${deckZ0.toFixed(3)}, ${deckZ1.toFixed(3)})
+	footprint(vGroundWorld.x, vGroundWorld.z, uDeck.x, uDeck.y, uDeck.z, uDeck.w)
 );
+under = max(under, footprint(vGroundWorld.x, vGroundWorld.z, uWingA.x, uWingA.y, uWingA.z, uWingA.w));
+under = max(under, footprint(vGroundWorld.x, vGroundWorld.z, uWingB.x, uWingB.y, uWingB.z, uWingB.w));
+under = max(under, footprint(vGroundWorld.x, vGroundWorld.z, uWingC.x, uWingC.y, uWingC.z, uWingC.w));
 outgoingLight *= mix(1.0, 0.02, under);
 diffuseColor.a *= 1.0 - clamp(vEdge, 0.0, 1.0);
 #include <opaque_fragment>`,
@@ -385,15 +411,53 @@ function Studio() {
 const RADIUS = 12.8;
 const ANGLE_START = -1.18;
 const ANGLE_END = 1.02;
-const FADE_END = 0.2;
+const FADE_TIME = 0.3;
+const TEXT_SCENE_GAP = 0.04;
+const PAGE_GAP = 0;
+const FADE_SPAN = FADE_TIME * 2 + TEXT_SCENE_GAP;
+const MAX_PX_PER_SEC = 500;
+const PLATE_PX = 1800;
+const MAX_CARRY = 200;
+const TURN_DONE = 0.95;
 
-function scrollFade(progress: number) {
-	return smoothstep(0.01, FADE_END, progress);
-}
+const PLATES = [
+	{
+		side: 1,
+		eyeY: 2.12,
+		rise: 2.5,
+		title: "Dwelling",
+		body: "A glass room lifted over a patch of sand, with a low ridge fading out behind it.",
+	},
+	{
+		side: -1,
+		eyeY: 2.35,
+		rise: 2.2,
+		title: "Elbow",
+		body: "Two containers joined into an L, with the deck held in the inner corner.",
+	},
+	{
+		side: 1,
+		eyeY: 2.7,
+		rise: 1.9,
+		title: "Crossing",
+		body: "A glazed stem set across the long room, so the plan reads as a T.",
+	},
+	{
+		side: -1,
+		eyeY: 4.6,
+		rise: 0.55,
+		title: "Loft",
+		body: "A second container set on the roof and cantilevered past the glass end.",
+	},
+];
 
 function scrollTurn(progress: number) {
-	if (progress <= FADE_END) return 0;
-	return Math.min(1, (progress - FADE_END) / (1 - FADE_END));
+	return Math.min(1, Math.max(0, progress));
+}
+
+function scrollLines(progress: number, anchor: number) {
+	if (anchor < 0) return 0;
+	return progress;
 }
 
 type Note = {
@@ -402,47 +466,59 @@ type Note = {
 	start: number;
 	end: number;
 	rise: number;
+	plates?: number[];
 };
 
 const NOTES: Note[] = [
 	{
 		label: "Verandah",
 		at: new Vector3((GLASS_X + L / 2) / 2, FLOOR + LIFT, D / 2 + 2.52),
-		start: 0.05,
-		end: 0.26,
+		start: 0.02,
+		end: 0.24,
 		rise: 248,
+		plates: [0, 1, 3],
 	},
 	{
 		label: "Glazed wall",
 		at: new Vector3(2.1, GLASS_MID + LIFT, D / 2),
-		start: 0.2,
-		end: 0.42,
+		start: 0.16,
+		end: 0.4,
 		rise: 268,
 	},
 	{
 		label: "Bedroom",
 		at: new Vector3(WINDOWS.bed.x, WINDOWS.bed.y + LIFT, D / 2 + 0.06),
-		start: 0.36,
+		start: 0.34,
 		end: 0.58,
 		rise: 176,
 	},
 	{
 		label: "Glass end",
 		at: new Vector3(L / 2, GLASS_MID + LIFT, 0.15),
-		start: 0.5,
-		end: 0.72,
+		start: 0.52,
+		end: 0.76,
 		rise: 312,
 	},
 	{
 		label: "Roof",
 		at: new Vector3(0.6, 3.4 + LIFT, D / 2),
-		start: 0.64,
-		end: 0.9,
+		start: 0.7,
+		end: 0.94,
 		rise: 224,
 	},
 ];
 
-function CameraRig({ progress }: { progress: RefObject<number> }) {
+function CameraRig({
+	progress,
+	side,
+	eyeY,
+	rise,
+}: {
+	progress: RefObject<number>;
+	side: RefObject<number>;
+	eyeY: RefObject<number>;
+	rise: RefObject<number>;
+}) {
 	const { camera } = useThree();
 	const look = useRef(new Vector3());
 	const right = useRef(new Vector3());
@@ -450,13 +526,13 @@ function CameraRig({ progress }: { progress: RefObject<number> }) {
 
 	useFrame(() => {
 		const orbit = ANGLE_START + (ANGLE_END - ANGLE_START) * scrollTurn(progress.current);
-		camera.position.set(Math.sin(orbit) * RADIUS, 2.12, Math.cos(orbit) * RADIUS);
+		camera.position.set(Math.sin(orbit) * RADIUS, eyeY.current, Math.cos(orbit) * RADIUS);
 		look.current.set(0.1, 1.2, 0.15);
 		camera.lookAt(look.current);
 		right.current.set(1, 0, 0).applyQuaternion(camera.quaternion);
 		up.current.set(0, 1, 0).applyQuaternion(camera.quaternion);
-		look.current.addScaledVector(right.current, -4.8);
-		look.current.addScaledVector(up.current, 2.5);
+		look.current.addScaledVector(right.current, -4.8 * side.current);
+		look.current.addScaledVector(up.current, rise.current);
 		camera.lookAt(look.current);
 		camera.updateMatrixWorld();
 	});
@@ -468,10 +544,14 @@ function NoteRig({
 	progress,
 	paths,
 	labels,
+	lineAnchor,
+	plateIndex,
 }: {
 	progress: RefObject<number>;
 	paths: RefObject<(SVGPathElement | null)[]>;
 	labels: RefObject<(SVGTextElement | null)[]>;
+	lineAnchor: RefObject<number>;
+	plateIndex: RefObject<number>;
 }) {
 	const { camera, gl } = useThree();
 	const point = useRef(new Vector3());
@@ -486,7 +566,9 @@ function NoteRig({
 			if (!path || !label) return;
 			point.current.copy(note.at).project(camera);
 			const hidden = point.current.z > 1;
-			const t = hidden ? 0 : smoothstep(note.start, note.end, scrollTurn(amount));
+			const turn = scrollLines(amount, lineAnchor.current);
+			const skipped = note.plates != null && !note.plates.includes(plateIndex.current);
+			const t = hidden || skipped ? 0 : smoothstep(note.start, note.end, turn);
 			if (t <= 0.001) {
 				path.style.visibility = "hidden";
 				label.style.visibility = "hidden";
@@ -653,8 +735,16 @@ function Shell({ mats }: { mats: Mats }) {
 				material={mats.frame}
 			/>
 
-			<Box position={[0, 0.175, D / 2 + 0.04]} size={[L + 0.08, 0.29, 0.12]} material={mats.frame} />
-			<Box position={[0, 0.175, -D / 2 - 0.04]} size={[L + 0.08, 0.29, 0.12]} material={mats.frame} />
+			<Box
+				position={[0, 0.175, D / 2 + 0.04]}
+				size={[L + 0.08, 0.29, 0.12]}
+				material={mats.frame}
+			/>
+			<Box
+				position={[0, 0.175, -D / 2 - 0.04]}
+				size={[L + 0.08, 0.29, 0.12]}
+				material={mats.frame}
+			/>
 			<Box position={[-L / 2 - 0.04, 0.175, 0]} size={[0.12, 0.29, D]} material={mats.frame} />
 			<Box position={[L / 2 + 0.04, 0.175, 0]} size={[0.12, 0.29, D]} material={mats.frame} />
 
@@ -753,15 +843,7 @@ function Shell({ mats }: { mats: Mats }) {
 	);
 }
 
-function Pendant({
-	position,
-	phase,
-	mats,
-}: {
-	position: Vec3;
-	phase: number;
-	mats: Mats;
-}) {
+function Pendant({ position, phase, mats }: { position: Vec3; phase: number; mats: Mats }) {
 	const spot = useRef<SpotLight>(null);
 	const target = useRef<Object3D>(null);
 	useLayoutEffect(() => {
@@ -891,11 +973,7 @@ function Interior({ mats }: { mats: Mats }) {
 				size={[0.05, ROOM_H, 0.6]}
 				material={mats.woodWall}
 			/>
-			<Box
-				position={[-1.78, MID_Y, -0.62]}
-				size={[0.07, ROOM_H, 2.15]}
-				material={mats.woodWall}
-			/>
+			<Box position={[-1.78, MID_Y, -0.62]} size={[0.07, ROOM_H, 2.15]} material={mats.woodWall} />
 
 			<mesh
 				rotation={[-Math.PI / 2, 0, 0]}
@@ -919,16 +997,20 @@ function Interior({ mats }: { mats: Mats }) {
 				size={[1.05, 0.06, 0.48]}
 				material={mats.woodFloor}
 			/>
+			<Box position={[-0.2, FLOOR + 0.1, 1.18]} size={[0.72, 0.16, 0.32]} material={mats.cabinet} />
+
 			<Box
-				position={[-0.2, FLOOR + 0.1, 1.18]}
-				size={[0.72, 0.16, 0.32]}
+				position={[3.45, FLOOR + 0.43, -1.34]}
+				size={[4.7, 0.86, 0.58]}
 				material={mats.cabinet}
 			/>
-
-			<Box position={[3.45, FLOOR + 0.43, -1.34]} size={[4.7, 0.86, 0.58]} material={mats.cabinet} />
 			<Box position={[3.45, FLOOR + 0.89, -1.3]} size={[4.9, 0.06, 0.68]} material={mats.counter} />
 			<Box position={[2.65, FLOOR + 0.4, 0.02]} size={[1.9, 0.78, 0.66]} material={mats.cabinet} />
-			<Box position={[2.65, FLOOR + 0.82, 0.02]} size={[2.05, 0.07, 0.78]} material={mats.counter} />
+			<Box
+				position={[2.65, FLOOR + 0.82, 0.02]}
+				size={[2.05, 0.07, 0.78]}
+				material={mats.counter}
+			/>
 
 			{[2.1, 3.2].map((x) => (
 				<group key={x} position={[x, FLOOR, 0.58]}>
@@ -967,9 +1049,8 @@ function Interior({ mats }: { mats: Mats }) {
 	);
 }
 
-function Deck({ mats }: { mats: Mats }) {
+function Deck({ mats, x1 = L / 2 - 0.06 }: { mats: Mats; x1?: number }) {
 	const x0 = GLASS_X + 0.06;
-	const x1 = L / 2 - 0.06;
 	const z0 = D / 2 + 0.1;
 	const z1 = D / 2 + 2.52;
 	const cx = (x0 + x1) / 2;
@@ -978,31 +1059,28 @@ function Deck({ mats }: { mats: Mats }) {
 	const d = z1 - z0;
 	const skirtY = 0.18;
 	const skirtH = 0.22;
+	const wide = x1 > 4;
 	return (
 		<group>
 			<Box position={[cx, FLOOR - 0.01, cz]} size={[w, 0.08, d]} material={mats.deck} />
-			<Box position={[cx, skirtY, z1 + 0.045]} size={[w + 0.1, skirtH, 0.05]} material={mats.frame} />
+			<Box
+				position={[cx, skirtY, z1 + 0.045]}
+				size={[w + 0.1, skirtH, 0.05]}
+				material={mats.frame}
+			/>
 			<Box position={[x0 - 0.045, skirtY, cz]} size={[0.05, skirtH, d]} material={mats.frame} />
 			<Box position={[x1 + 0.045, skirtY, cz]} size={[0.05, skirtH, d]} material={mats.frame} />
 
 			<Lounge position={[0.15, FLOOR, 3.2]} rotation={0.55} mats={mats} />
-			<Lounge position={[2.55, FLOOR, 3.45]} rotation={-0.7} mats={mats} />
-			<mesh position={[1.35, FLOOR + 0.16, 3.85]} castShadow material={mats.linen}>
+			{wide && <Lounge position={[2.55, FLOOR, 3.45]} rotation={-0.7} mats={mats} />}
+			<mesh position={[wide ? 1.35 : 0.55, FLOOR + 0.16, 3.85]} castShadow material={mats.linen}>
 				<cylinderGeometry args={[0.28, 0.3, 0.32, 16]} />
 			</mesh>
 		</group>
 	);
 }
 
-function Lounge({
-	position,
-	rotation,
-	mats,
-}: {
-	position: Vec3;
-	rotation: number;
-	mats: Mats;
-}) {
+function Lounge({ position, rotation, mats }: { position: Vec3; rotation: number; mats: Mats }) {
 	return (
 		<group position={position} rotation={[0, rotation, 0]}>
 			<Box position={[0, 0.16, 0.02]} size={[0.72, 0.08, 0.72]} material={mats.deck} />
@@ -1012,14 +1090,19 @@ function Lounge({
 				size={[0.72, 0.46, 0.07]}
 				material={mats.deck}
 			/>
-			<Box position={[0, 0.22, 0.04]} size={[0.62, 0.05, 0.58]} material={mats.linen} shadow={false} />
+			<Box
+				position={[0, 0.22, 0.04]}
+				size={[0.62, 0.05, 0.58]}
+				material={mats.linen}
+				shadow={false}
+			/>
 		</group>
 	);
 }
 
-function Rubble({ material }: { material: Material }) {
+function Rubble({ material, variant }: { material: Material; variant: number }) {
 	const ref = useRef<InstancedMesh>(null);
-	const stones = useMemo(() => scatterRubble(), []);
+	const stones = useMemo(() => scatterRubble(spansFor(variant), deckFor(variant)), [variant]);
 	useLayoutEffect(() => {
 		const mesh = ref.current;
 		if (!mesh) return;
@@ -1047,8 +1130,27 @@ function Rubble({ material }: { material: Material }) {
 	);
 }
 
-function Clearing({ mats }: { mats: Mats }) {
-	const ground = useMemo(() => createGround(), []);
+function Footprints({ mats, variant }: { mats: Mats; variant: number }) {
+	useLayoutEffect(() => {
+		const slots = mats.ground.userData.footprints as
+			| { deck: Vector4; wings: Vector4[] }
+			| undefined;
+		if (!slots) return;
+		const deck = deckFor(variant);
+		if (deck) slots.deck.set(deck.x0, deck.x1, deck.z0, deck.z1);
+		else slots.deck.set(0, -1, 0, 0);
+		const spans = spansFor(variant);
+		slots.wings.forEach((wing, index) => {
+			const span = spans[index];
+			if (span) wing.set(span.x0, span.x1, span.z0, span.z1);
+			else wing.set(0, -1, 0, 0);
+		});
+	}, [mats, variant]);
+	return null;
+}
+
+function Clearing({ mats, variant }: { mats: Mats; variant: number }) {
+	const ground = useMemo(() => createGround(spansFor(variant), deckFor(variant)), [variant]);
 	const paperShadow = useMemo(() => {
 		const material = new ShadowMaterial({ color: "#1a1814", opacity: 0.52, depthWrite: false });
 		material.onBeforeCompile = (shader) => {
@@ -1083,11 +1185,10 @@ function Clearing({ mats }: { mats: Mats }) {
 				<planeGeometry args={[80, 80]} />
 			</mesh>
 			<mesh geometry={ground} material={mats.ground} receiveShadow renderOrder={2} />
-			<Rubble material={mats.rubble} />
+			<Rubble key={variant} material={mats.rubble} variant={variant} />
 		</group>
 	);
 }
-
 
 function Ridge() {
 	const geometry = useMemo(() => createRidge(), []);
@@ -1136,7 +1237,148 @@ function Ridge() {
 	return <mesh geometry={geometry} material={material} receiveShadow />;
 }
 
-function House({ mats }: { mats: Mats }) {
+const ELBOW: Span = { x0: L / 2 - D, x1: L / 2, z0: D / 2 + 0.14, z1: D / 2 + 6.7 };
+const ELBOW_DECK: Span = { x0: GLASS_X + 0.06, x1: 2.4, z0: D / 2 + 0.02, z1: D / 2 + 2.52 };
+const NOSE_X0 = 0.4;
+const NOSE_X1 = 0.4 + D;
+const NOSE_BACK: Span = { x0: NOSE_X0, x1: NOSE_X1, z0: -D / 2 - 5.5, z1: -D / 2 - 0.14 };
+const NOSE_FRONT: Span = { x0: NOSE_X0, x1: NOSE_X1, z0: D / 2 + 0.14, z1: D / 2 + 5.4 };
+const LOFT: Span = { x0: -0.35, x1: L / 2 + 2.1, z0: -D / 2, z1: D / 2 };
+const LOFT_Y = 3.42;
+
+function spansFor(variant: number): Span[] {
+	if (variant === 1) return [ELBOW];
+	if (variant === 2) return [NOSE_BACK, NOSE_FRONT];
+	if (variant === 3) return [{ x0: L / 2, x1: LOFT.x1, z0: LOFT.z0, z1: LOFT.z1 }];
+	return [];
+}
+
+function deckFor(variant: number): Span | null {
+	if (variant === 2) return null;
+	if (variant === 1) return ELBOW_DECK;
+	return { x0: GLASS_X + 0.06, x1: L / 2 - 0.06, z0: D / 2 + 0.02, z1: D / 2 + 2.52 };
+}
+
+function panesFor(width: number) {
+	return Math.max(2, Math.round(width / 1.28));
+}
+
+function Room({
+	span,
+	mats,
+	open,
+	lift = 0,
+	metal,
+}: {
+	span: Span;
+	mats: Mats;
+	open?: "x0" | "x1" | "z0" | "z1";
+	lift?: number;
+	metal?: "x0" | "x1" | "z0" | "z1";
+}) {
+	const { x0, x1, z0, z1 } = span;
+	const w = x1 - x0;
+	const d = z1 - z0;
+	const cx = (x0 + x1) / 2;
+	const cz = (z0 + z1) / 2;
+	const y = (n: number) => n + lift;
+	const wall = (
+		side: "x0" | "x1" | "z0" | "z1",
+		along: number,
+		position: Vec3,
+		rotation?: Vec3,
+	) => {
+		if (side === open) return null;
+		if (side === metal) {
+			return (
+				<Box
+					position={position}
+					rotation={rotation}
+					size={[along - 0.16, 2.78, 0.04]}
+					material={mats.metal}
+				/>
+			);
+		}
+		return (
+			<Curtain
+				panes={panesFor(along)}
+				width={along - 0.16}
+				position={position}
+				rotation={rotation}
+				mats={mats}
+			/>
+		);
+	};
+
+	return (
+		<group>
+			<Box
+				position={[cx, y(FLOOR - 0.02), cz]}
+				size={[w - 0.22, 0.08, d - 0.22]}
+				material={mats.woodFloor}
+			/>
+			<Box
+				position={[cx, y(CEIL + 0.02), cz]}
+				size={[w - 0.16, 0.06, d - 0.16]}
+				material={mats.woodCeil}
+			/>
+			<Box position={[cx, y(3.36), cz]} size={[w + 0.2, 0.07, d + 0.2]} material={mats.frame} />
+			<Box
+				position={[cx, y(0.175), z1 + 0.04]}
+				size={[w + 0.08, 0.29, 0.1]}
+				material={mats.frame}
+			/>
+			<Box
+				position={[cx, y(0.175), z0 - 0.04]}
+				size={[w + 0.08, 0.29, 0.1]}
+				material={mats.frame}
+			/>
+			<Box position={[x1 + 0.04, y(0.175), cz]} size={[0.1, 0.29, d]} material={mats.frame} />
+			<Box position={[x0 - 0.04, y(0.175), cz]} size={[0.1, 0.29, d]} material={mats.frame} />
+			<Box
+				position={[cx, y(3.24), z1 + 0.08]}
+				size={[w + 0.12, 0.08, 0.06]}
+				material={mats.frame}
+			/>
+			<Box
+				position={[cx, y(3.24), z0 - 0.08]}
+				size={[w + 0.12, 0.08, 0.06]}
+				material={mats.frame}
+			/>
+			{[
+				[x0, z0],
+				[x0, z1],
+				[x1, z0],
+				[x1, z1],
+			].map(([px, pz]) => (
+				<Box
+					key={`${px}-${pz}`}
+					position={[px!, y(1.68), pz!]}
+					size={[0.12, 3.28, 0.12]}
+					material={mats.frame}
+				/>
+			))}
+			{wall("z1", w, [cx, y(GLASS_MID), z1 + 0.02])}
+			{wall("z0", w, [cx, y(GLASS_MID), z0 - 0.02], [0, Math.PI, 0])}
+			{wall("x1", d, [x1 + 0.02, y(GLASS_MID), cz], [0, Math.PI / 2, 0])}
+			{wall("x0", d, [x0 - 0.02, y(GLASS_MID), cz], [0, -Math.PI / 2, 0])}
+			<Box
+				position={[cx, y(FLOOR + 0.24), cz]}
+				size={[Math.min(1.7, w * 0.4), 0.08, 0.52]}
+				material={mats.deck}
+			/>
+			<mesh position={[x0 + 0.7, y(FLOOR + 0.16), z1 - 0.7]} material={mats.leaf} castShadow>
+				<sphereGeometry args={[0.22, 10, 8]} />
+			</mesh>
+			<mesh position={[x0 + 0.7, y(FLOOR + 0.05), z1 - 0.7]} material={mats.pot} castShadow>
+				<cylinderGeometry args={[0.1, 0.12, 0.1, 8]} />
+			</mesh>
+			<Pendant position={[cx, lift, cz - 0.2]} phase={1.2} mats={mats} />
+		</group>
+	);
+}
+
+function House({ mats, variant }: { mats: Mats; variant: number }) {
 	const ribs = useMemo(() => corrugationRibs(), []);
 	return (
 		<group position={[0, LIFT, 0]}>
@@ -1145,7 +1387,11 @@ function House({ mats }: { mats: Mats }) {
 			</Instances>
 			<Shell mats={mats} />
 			<Interior mats={mats} />
-			<Deck mats={mats} />
+			{variant !== 2 && <Deck mats={mats} x1={variant === 1 ? ELBOW_DECK.x1 : undefined} />}
+			{variant === 1 && <Room span={ELBOW} mats={mats} open="z0" />}
+			{variant === 2 && <Room span={NOSE_BACK} mats={mats} open="z1" />}
+			{variant === 2 && <Room span={NOSE_FRONT} mats={mats} open="z0" />}
+			{variant === 3 && <Room span={LOFT} mats={mats} metal="x0" lift={LOFT_Y} />}
 		</group>
 	);
 }
@@ -1154,33 +1400,178 @@ export default function Dwelling() {
 	const mats = useStudioMaterials();
 	const progress = useRef(0);
 	const copy = useRef<HTMLDivElement>(null);
+	const hint = useRef<HTMLDivElement>(null);
 	const scene = useRef<HTMLDivElement>(null);
 	const paths = useRef<(SVGPathElement | null)[]>([]);
 	const labels = useRef<(SVGTextElement | null)[]>([]);
+	const lineAnchor = useRef(-1);
+	const side = useRef(1);
+	const eyeY = useRef(PLATES[0].eyeY);
+	const rise = useRef(PLATES[0].rise);
+	const plateIndex = useRef(0);
+	const lineProgress = useRef(0);
+	const [plate, setPlate] = useState(0);
+	const frame = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
-		const read = () => {
-			const max = document.documentElement.scrollHeight - window.innerHeight;
-			progress.current = max <= 0 ? 0 : window.scrollY / max;
-			const fade = String(scrollFade(progress.current));
-			if (copy.current) copy.current.style.opacity = fade;
-			if (scene.current) scene.current.style.opacity = fade;
+		let sequence = 0;
+		let last = performance.now();
+		let frameId = 0;
+		let want = 0;
+		let pageWait = 0;
+		let shown = -1;
+		let fromBlank = true;
+		let scrollPx = 0;
+		let carry = 0;
+		const lastPx = PLATE_PX * TURN_DONE;
+		const span = PLATE_PX * (PLATES.length - 1) + lastPx;
+
+		const applySide = (index: number) => {
+			const next = PLATES[index];
+			side.current = next.side;
+			eyeY.current = next.eyeY;
+			rise.current = next.rise;
 		};
-		read();
-		window.addEventListener("scroll", read, { passive: true });
-		window.addEventListener("resize", read);
+
+		const readPlace = () => {
+			const px = Math.min(span - 0.001, Math.max(0, scrollPx));
+			const beforeLast = span - lastPx;
+			if (px >= beforeLast) {
+				return { index: PLATES.length - 1, turn: Math.min(1, (px - beforeLast) / lastPx) };
+			}
+			const index = Math.floor(px / PLATE_PX);
+			const local = (px - index * PLATE_PX) / PLATE_PX;
+			return { index, turn: Math.min(1, local / TURN_DONE) };
+		};
+
+		const showTurn = (index: number, turn: number) => {
+			progress.current = (index + turn) / PLATES.length;
+			lineProgress.current = turn;
+		};
+
+		const paint = () => {
+			const leaving = want === 0;
+			const t = leaving ? FADE_SPAN - sequence : sequence;
+			const faded =
+				FADE_TIME <= 0 ? (t > 0 ? 1 : 0) : smoothstep(0, FADE_TIME, t);
+			const sceneStart = FADE_TIME + TEXT_SCENE_GAP;
+			const sceneFaded =
+				FADE_TIME <= 0
+					? t >= sceneStart
+						? 1
+						: 0
+					: smoothstep(sceneStart, sceneStart + FADE_TIME, t);
+			const text = leaving ? 1 - faded : faded;
+			const sceneFade = leaving ? 1 - sceneFaded : sceneFaded;
+			copy.current?.style.setProperty("--dwell-opacity", String(text));
+			scene.current?.style.setProperty("--dwell-opacity", String(sceneFade));
+			return text;
+		};
+
+		const commit = (index: number) => {
+			shown = index;
+			plateIndex.current = index;
+			applySide(index);
+			setPlate(index);
+		};
+
+		const tick = (now: number) => {
+			const dt = Math.min(0.05, (now - last) / 1000);
+			last = now;
+			const maxStep = MAX_PX_PER_SEC * dt;
+			const move = Math.max(-maxStep, Math.min(maxStep, carry));
+			carry -= move;
+			scrollPx = Math.max(0, Math.min(span, scrollPx + move));
+			if (scrollPx <= 0) carry = Math.max(0, carry);
+			if (scrollPx >= span) carry = Math.min(0, carry);
+
+			const place = readPlace();
+			const atStart = scrollPx < 28;
+			if (shown >= 0 && place.index === shown) showTurn(shown, place.turn);
+			else if (shown >= 0) showTurn(shown, place.index > shown ? 1 : 0);
+
+			if (atStart) want = 0;
+			else if (shown < 0) {
+				commit(place.index);
+				showTurn(place.index, place.turn);
+				want = 1;
+			} else if (place.index !== shown) want = 0;
+			else want = 1;
+
+			const target = want ? FADE_SPAN : 0;
+			sequence =
+				sequence < target ? Math.min(target, sequence + dt) : Math.max(target, sequence - dt);
+			const text = paint();
+			lineAnchor.current = sequence >= FADE_SPAN - 0.001 ? 0 : -1;
+
+			if (sequence <= 0.001 && want === 0) {
+				sequence = 0;
+				if (atStart) {
+					shown = -1;
+					pageWait = 0;
+					fromBlank = true;
+				} else if (place.index !== shown) {
+					pageWait += dt;
+					if (pageWait >= PAGE_GAP) {
+						pageWait = 0;
+						fromBlank = false;
+						commit(place.index);
+						showTurn(place.index, place.turn);
+						want = 1;
+					}
+				} else pageWait = 0;
+			} else pageWait = 0;
+
+			const opening =
+				shown < 0 || (atStart && want === 0) || (fromBlank && shown === 0 && want === 1);
+			hint.current?.style.setProperty("--dwell-opacity", opening ? String(1 - text) : "0");
+
+			frameId = requestAnimationFrame(tick);
+		};
+
+		const wheelPixels = (event: WheelEvent) => {
+			const delta = event.deltaY === 0 ? event.deltaX : event.deltaY;
+			if (event.deltaMode === 1) return delta * 16;
+			if (event.deltaMode === 2) return delta * window.innerHeight;
+			return delta;
+		};
+
+		const onWheel = (event: WheelEvent) => {
+			event.preventDefault();
+			carry = Math.max(-MAX_CARRY, Math.min(MAX_CARRY, carry + wheelPixels(event)));
+		};
+
+		let touchY = 0;
+		const onTouchStart = (event: TouchEvent) => {
+			touchY = event.touches[0]?.clientY ?? 0;
+		};
+		const onTouchMove = (event: TouchEvent) => {
+			event.preventDefault();
+			const y = event.touches[0]?.clientY ?? touchY;
+			carry = Math.max(-MAX_CARRY, Math.min(MAX_CARRY, carry + (touchY - y)));
+			touchY = y;
+		};
+
+		const node = frame.current;
+		node?.addEventListener("wheel", onWheel, { passive: false });
+		node?.addEventListener("touchstart", onTouchStart, { passive: true });
+		node?.addEventListener("touchmove", onTouchMove, { passive: false });
+		frameId = requestAnimationFrame(tick);
 		return () => {
-			window.removeEventListener("scroll", read);
-			window.removeEventListener("resize", read);
+			cancelAnimationFrame(frameId);
+			node?.removeEventListener("wheel", onWheel);
+			node?.removeEventListener("touchstart", onTouchStart);
+			node?.removeEventListener("touchmove", onTouchMove);
 		};
 	}, []);
 
 	return (
 		<>
-			<div style={{ height: "340vh" }} />
+			<style>{`@keyframes dwell-scroll { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }`}</style>
 			<div
+				ref={frame}
 				role="application"
-				aria-label="Container house. Scroll to turn around the front."
+				aria-label="Container houses. Scroll to reveal the next one."
 				style={{
 					position: "fixed",
 					inset: 0,
@@ -1189,140 +1580,190 @@ export default function Dwelling() {
 					userSelect: "none",
 				}}
 			>
-			<div
-				ref={copy}
-				style={{
-					position: "absolute",
-					top: 108,
-					left: 168,
-					zIndex: 4,
-					maxWidth: 280,
-					pointerEvents: "none",
-					color: "#101a1b",
-					opacity: 0,
-				}}
-			>
-				<p
+				<div
+					ref={copy}
 					style={{
-						margin: 0,
-						fontFamily: "var(--font-mono), ui-monospace, monospace",
-						fontSize: 11,
-						letterSpacing: "0.14em",
-						textTransform: "uppercase",
-						color: "#5c6568",
+						position: "absolute",
+						top: 108,
+						left: PLATES[plate].side > 0 ? 168 : "auto",
+						right: PLATES[plate].side > 0 ? "auto" : 168,
+						width: 280,
+						zIndex: 4,
+						pointerEvents: "none",
+						color: "#101a1b",
+						textAlign: PLATES[plate].side > 0 ? "left" : "right",
+						opacity: "var(--dwell-opacity, 0)",
 					}}
 				>
-					4 December 2026
-				</p>
-				<h1
+					<p
+						style={{
+							margin: 0,
+							fontFamily: "var(--font-mono), ui-monospace, monospace",
+							fontSize: 11,
+							letterSpacing: "0.14em",
+							textTransform: "uppercase",
+							color: "#5c6568",
+						}}
+					>
+						4 December 2026
+					</p>
+					<h1
+						style={{
+							margin: "10px 0 0",
+							fontFamily: "var(--font-display), Georgia, serif",
+							fontWeight: 400,
+							fontSize: 44,
+							lineHeight: 1.02,
+							letterSpacing: "-0.02em",
+						}}
+					>
+						{PLATES[plate].title}
+					</h1>
+					<p
+						style={{
+							margin: PLATES[plate].side > 0 ? "12px 0 0" : "12px 0 0 auto",
+							maxWidth: 250,
+							fontFamily: "var(--font-body), sans-serif",
+							fontSize: 14,
+							lineHeight: 1.5,
+							color: "#3a454b",
+						}}
+					>
+						{PLATES[plate].body}
+					</p>
+				</div>
+				<div
+					ref={hint}
+					aria-hidden="true"
 					style={{
-						margin: "10px 0 0",
-						fontFamily: "var(--font-display), Georgia, serif",
-						fontWeight: 400,
-						fontSize: 44,
-						lineHeight: 1.02,
-						letterSpacing: "-0.02em",
+						position: "absolute",
+						left: "50%",
+						top: "50%",
+						zIndex: 4,
+						pointerEvents: "none",
+						opacity: "var(--dwell-opacity, 1)",
+						transform: "translate(-50%, -50%)",
+						display: "flex",
+						flexDirection: "column",
+						alignItems: "center",
+						gap: 12,
 					}}
 				>
-					Dwelling
-				</h1>
-				<p
+					<span
+						style={{
+							fontFamily: "var(--font-mono), ui-monospace, monospace",
+							fontSize: 11,
+							letterSpacing: "0.14em",
+							textTransform: "uppercase",
+							color: "#5c6568",
+						}}
+					>
+						Scroll
+					</span>
+					<svg
+						width="12"
+						height="34"
+						viewBox="0 0 12 34"
+						style={{ animation: "dwell-scroll 1.8s ease-in-out infinite" }}
+					>
+						<path d="M6 0 V20" fill="none" stroke="#101a1b" strokeWidth="1.25" />
+						<path d="M1.5 16.5 L6 24 L10.5 16.5" fill="none" stroke="#101a1b" strokeWidth="1.25" />
+					</svg>
+				</div>
+				<svg
+					aria-hidden="true"
 					style={{
-						margin: "12px 0 0",
-						maxWidth: 250,
-						fontFamily: "var(--font-body), sans-serif",
-						fontSize: 14,
-						lineHeight: 1.5,
-						color: "#3a454b",
+						position: "absolute",
+						inset: 0,
+						zIndex: 3,
+						width: "100%",
+						height: "100%",
+						overflow: "visible",
+						pointerEvents: "none",
 					}}
 				>
-					A glass room lifted over a patch of sand, with a low ridge fading out behind it.
-				</p>
-			</div>
-			<svg
-				aria-hidden="true"
-				style={{
-					position: "absolute",
-					inset: 0,
-					zIndex: 3,
-					width: "100%",
-					height: "100%",
-					overflow: "visible",
-					pointerEvents: "none",
-				}}
-			>
-				{NOTES.map((note, index) => (
-					<g key={note.label}>
-						<path
-							ref={(node) => {
-								paths.current[index] = node;
-							}}
-							fill="none"
-							stroke="#101a1b"
-							strokeWidth={1.25}
-							style={{ visibility: "hidden" }}
+					{NOTES.map((note, index) => (
+						<g key={note.label}>
+							<path
+								ref={(node) => {
+									paths.current[index] = node;
+								}}
+								fill="none"
+								stroke="#101a1b"
+								strokeWidth={1.25}
+								style={{ visibility: "hidden" }}
+							/>
+							<text
+								ref={(node) => {
+									labels.current[index] = node;
+								}}
+								fill="#101a1b"
+								style={{
+									visibility: "hidden",
+									fontFamily: "var(--font-mono), ui-monospace, monospace",
+									fontSize: 11,
+									letterSpacing: "0.14em",
+									textTransform: "uppercase",
+								}}
+							>
+								{note.label}
+							</text>
+						</g>
+					))}
+				</svg>
+				<div
+					ref={scene}
+					style={{ position: "absolute", inset: 0, opacity: "var(--dwell-opacity, 0)" }}
+				>
+					<Canvas
+						dpr={[1, 1.6]}
+						shadows="soft"
+						gl={{
+							antialias: true,
+							alpha: false,
+							powerPreference: "high-performance",
+							toneMapping: NoToneMapping,
+						}}
+						camera={{ fov: 82, near: 0.05, far: 90, position: [6, 1.7, 6] }}
+						style={{ position: "absolute", inset: 0 }}
+						onCreated={({ gl }) => {
+							gl.setClearColor(PAPER, 1);
+						}}
+					>
+						<Studio />
+						<hemisphereLight args={["#f7f6f3", "#8d8274", 0.36]} />
+						<ambientLight intensity={0.09} color="#fff8f2" />
+						<directionalLight
+							position={[-4.2, 5.2, 8.4]}
+							intensity={3.2}
+							color="#fff4e8"
+							castShadow
+							shadow-mapSize={[2048, 2048]}
+							shadow-camera-near={0.5}
+							shadow-camera-far={42}
+							shadow-camera-left={-22}
+							shadow-camera-right={22}
+							shadow-camera-top={22}
+							shadow-camera-bottom={-22}
+							shadow-bias={-0.00015}
+							shadow-normalBias={0.004}
+							shadow-radius={2.6}
+							shadow-intensity={0.48}
 						/>
-						<text
-							ref={(node) => {
-								labels.current[index] = node;
-							}}
-							fill="#101a1b"
-							style={{
-								visibility: "hidden",
-								fontFamily: "var(--font-mono), ui-monospace, monospace",
-								fontSize: 11,
-								letterSpacing: "0.14em",
-								textTransform: "uppercase",
-							}}
-						>
-							{note.label}
-						</text>
-					</g>
-				))}
-			</svg>
-			<div ref={scene} style={{ position: "absolute", inset: 0, opacity: 0 }}>
-			<Canvas
-				dpr={[1, 1.6]}
-				shadows="soft"
-				gl={{
-					antialias: true,
-					alpha: false,
-					powerPreference: "high-performance",
-					toneMapping: NoToneMapping,
-				}}
-				camera={{ fov: 82, near: 0.05, far: 90, position: [6, 1.7, 6] }}
-				style={{ position: "absolute", inset: 0 }}
-				onCreated={({ gl }) => {
-					gl.setClearColor(PAPER, 1);
-				}}
-			>
-				<Studio />
-				<hemisphereLight args={["#f7f6f3", "#8d8274", 0.36]} />
-				<ambientLight intensity={0.09} color="#fff8f2" />
-				<directionalLight
-					position={[-4.2, 5.2, 8.4]}
-					intensity={3.2}
-					color="#fff4e8"
-					castShadow
-					shadow-mapSize={[2048, 2048]}
-					shadow-camera-near={0.5}
-					shadow-camera-far={42}
-					shadow-camera-left={-22}
-					shadow-camera-right={22}
-					shadow-camera-top={22}
-					shadow-camera-bottom={-22}
-					shadow-bias={-0.00015}
-					shadow-normalBias={0.004}
-					shadow-radius={2.6}
-					shadow-intensity={0.48}
-				/>
-				<Clearing mats={mats} />
-				<Ridge />
-				<House mats={mats} />
-				<CameraRig progress={progress} />
-				<NoteRig progress={progress} paths={paths} labels={labels} />
-			</Canvas>
-			</div>
+						<Footprints mats={mats} variant={plate} />
+						<Clearing mats={mats} variant={plate} />
+						<Ridge />
+						<House mats={mats} variant={plate} />
+						<CameraRig progress={progress} side={side} eyeY={eyeY} rise={rise} />
+						<NoteRig
+							progress={lineProgress}
+							paths={paths}
+							labels={labels}
+							lineAnchor={lineAnchor}
+							plateIndex={plateIndex}
+						/>
+					</Canvas>
+				</div>
 			</div>
 		</>
 	);

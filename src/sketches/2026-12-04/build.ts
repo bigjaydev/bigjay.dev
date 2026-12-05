@@ -80,20 +80,37 @@ function rayBoxExit(dx: number, dz: number, x0: number, x1: number, z0: number, 
 	return far;
 }
 
-/** Distance from the origin to a margin around the house and its deck. */
+export type Span = { x0: number; x1: number; z0: number; z1: number };
+
+/** Extra rooms and the deck for the ground outline. Set while a patch is built. */
+let extraSpans: Span[] = [];
+let deckSpan: Span | null = null;
+
+const FULL_DECK: Span = {
+	x0: GLASS_X,
+	x1: L / 2,
+	z0: D / 2 - 0.08,
+	z1: D / 2 + 2.52,
+};
+
+function useFootprints(spans: Span[], deck: Span | null) {
+	extraSpans = spans;
+	deckSpan = deck;
+}
+
+/** Distance from the origin to a margin around the house, its deck, and any added rooms. */
 function apronDistance(angle: number, margin: number): number {
 	const dx = Math.cos(angle);
 	const dz = Math.sin(angle);
-	const house = rayBoxExit(dx, dz, -L / 2 - margin, L / 2 + margin, -D / 2 - margin, D / 2 + margin);
-	const deck = rayBoxExit(
-		dx,
-		dz,
-		GLASS_X - margin,
-		L / 2 + margin,
-		D / 2 - 0.08,
-		D / 2 + 2.52 + margin,
-	);
-	return Math.max(house, deck);
+	let far = rayBoxExit(dx, dz, -L / 2 - margin, L / 2 + margin, -D / 2 - margin, D / 2 + margin);
+	const boxes = deckSpan ? [deckSpan, ...extraSpans] : extraSpans;
+	for (const box of boxes) {
+		far = Math.max(
+			far,
+			rayBoxExit(dx, dz, box.x0 - margin, box.x1 + margin, box.z0 - margin, box.z1 + margin),
+		);
+	}
+	return far;
 }
 
 /** Averages the box outline over nearby angles so the corners melt into a curve. */
@@ -272,7 +289,8 @@ function appendTendrils(positions: number[], uvs: number[], edges: number[], ind
 const EDGE_BLEND = 0.32;
 
 /** Irregular patch of ground. The outer few centimetres ease into the white. */
-export function createGround(): BufferGeometry {
+export function createGround(spans: Span[] = [], deck: Span | null = FULL_DECK): BufferGeometry {
+	useFootprints(spans, deck);
 	const segments = 240;
 	const rings = 18;
 	const positions: number[] = [0, groundHeight(0, 0), 0];
@@ -634,7 +652,8 @@ function pushStone(
 }
 
 /** Hard little rocks in a few larger piles, plus a scatter in the shadow under the house. */
-export function scatterRubble(): RubbleStone[] {
+export function scatterRubble(spans: Span[] = [], deck: Span | null = FULL_DECK): RubbleStone[] {
+	useFootprints(spans, deck);
 	const rand = mulberry32(41);
 	const stones: RubbleStone[] = [];
 
@@ -642,7 +661,8 @@ export function scatterRubble(): RubbleStone[] {
 		for (let i = 0; i < count; i++) {
 			const x = cx + (rand() - 0.5) * spread;
 			const z = cz + (rand() - 0.5) * spread * 0.8;
-			if (!onSand(x, z)) continue;
+			if (!onSand(x, z) || extraSpans.some((box) => x > box.x0 && x < box.x1 && z > box.z0 && z < box.z1))
+				continue;
 			const size = i < 2 ? big * (0.65 + rand() * 0.45) : 0.03 + rand() ** 2 * big;
 			pushStone(stones, x, z, size, rand);
 		}
