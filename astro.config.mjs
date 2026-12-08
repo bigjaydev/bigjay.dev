@@ -10,6 +10,7 @@ import { parkstayDevPlugin } from "./scripts/parkstay-dev-plugin.mjs";
 
 // https://astro.build/config
 export default defineConfig({
+	devToolbar: { enabled: false },
 	integrations: [mdx(), react()],
 	vite: {
 		plugins: [
