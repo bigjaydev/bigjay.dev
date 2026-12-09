@@ -1,0 +1,38 @@
+.creature-shell {
+	display: flex;
+	height: 100dvh;
+	width: 100%;
+	min-height: 0;
+	flex-direction: column;
+	background: var(--color-bg-canvas);
+}
+
+.creature-view {
+	position: relative;
+	min-height: 0;
+	flex: 1 1 0;
+}
+
+.creature-panel {
+	box-sizing: border-box;
+	min-height: 0;
+	width: 100%;
+	flex: 1 1 0;
+	overflow-y: auto;
+	border-top: 1px solid var(--color-border-strong);
+	background: var(--color-bg-page);
+	padding: 1rem;
+}
+
+@media (min-width: 40rem) {
+	.creature-shell {
+		flex-direction: row;
+	}
+
+	.creature-panel {
+		width: 20rem;
+		flex: none;
+		border-top: 0;
+		border-left: 1px solid var(--color-border-strong);
+	}
+}
