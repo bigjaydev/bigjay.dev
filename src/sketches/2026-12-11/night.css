@@ -1,0 +1,42 @@
+.sodium {
+	position: relative;
+	height: calc(100dvh - 13.5rem);
+	min-height: 28rem;
+	background: #120c12;
+	overflow: hidden;
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+}
+
+.sodium-vignette {
+	pointer-events: none;
+	position: absolute;
+	inset: 0;
+	background:
+		radial-gradient(ellipse at center, transparent 46%, rgba(0, 0, 0, 0.52) 100%),
+		linear-gradient(to top, rgba(52, 22, 8, 0.32), transparent 24%);
+}
+
+.sodium-hud {
+	pointer-events: none;
+	position: absolute;
+	left: 1.1rem;
+	bottom: 0.9rem;
+	color: rgba(255, 226, 196, 0.72);
+	font-family: ui-sans-serif, system-ui, sans-serif;
+	font-size: 0.72rem;
+	letter-spacing: 0.08em;
+	line-height: 1.5;
+	text-transform: uppercase;
+}
+
+.sodium-hud p {
+	margin: 0;
+}
+
+.sodium-readout {
+	color: rgba(255, 244, 224, 0.92);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.14em;
+}

@@ -1,0 +1,30 @@
+.errand-mover {
+	transition: transform 0.3s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.errand-shake {
+	animation: errand-shake 0.42s ease;
+}
+
+@keyframes errand-shake {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	30% {
+		transform: translateY(-18%);
+	}
+	60% {
+		transform: translateY(6%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.errand-mover {
+		transition: none;
+	}
+
+	.errand-shake {
+		animation: none;
+	}
+}
