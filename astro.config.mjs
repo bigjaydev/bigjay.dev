@@ -6,6 +6,7 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { cyberArcsDevPlugin } from "./scripts/cyber-arcs-dev-plugin.mjs";
 import { garageSalesDevPlugin } from "./scripts/garage-sales-dev-plugin.mjs";
+import { meldDevPlugin } from "./scripts/meld-dev-plugin.mjs";
 import { parkstayDevPlugin } from "./scripts/parkstay-dev-plugin.mjs";
 
 // https://astro.build/config
@@ -18,7 +19,12 @@ export default defineConfig({
 			cyberArcsDevPlugin(),
 			parkstayDevPlugin(),
 			garageSalesDevPlugin(),
+			meldDevPlugin(),
 		],
+		ssr: {
+			// Prisma's query engine has to stay a Node import.
+			external: ["@prisma/client"],
+		},
 		optimizeDeps: {
 			// MapLibre v6 worker can break under Vite pre-bundling.
 			exclude: ["maplibre-gl"],

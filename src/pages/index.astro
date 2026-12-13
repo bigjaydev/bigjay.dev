@@ -1,20 +1,15 @@
 ---
 import { getCollection } from "astro:content";
-import SketchThumb from "../components/SketchThumb";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { byNewest, thumbnailLayers } from "../lib/sketches";
+import { byNewest } from "../lib/sketches";
 
 const sketches = (await getCollection("sketches")).sort(byNewest);
 const latest = sketches[0];
 
 const shortDate = (date: Date) =>
 	date.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
-const dayNum = (date: Date) => date.toLocaleDateString("en-AU", { day: "2-digit" });
 const monthYear = (date: Date) =>
 	date.toLocaleDateString("en-AU", { month: "long", year: "numeric" });
-
-/** Left rail matches the header container; media can break out to the right edge. */
-const leftRail = "pl-[max(1.5rem,calc((100%-1080px)/2+2rem))]";
 ---
 
 <BaseLayout frontmatter={{ title: "bigjay.dev" }}>
@@ -61,43 +56,30 @@ const leftRail = "pl-[max(1.5rem,calc((100%-1080px)/2+2rem))]";
 			</nav>
 		</header>
 
-		<section class={`pt-12 pb-16 pr-0 sm:pt-16 ${leftRail}`}>
-			<ul class="space-y-16 sm:space-y-20">
+		<section class="mx-auto max-w-[1080px] px-6 pt-12 pb-16 sm:px-8 sm:pt-16">
+			<ul class="space-y-12 sm:space-y-14">
 				{
-					sketches.map((sketch) => {
-						const [back, mid, front] = thumbnailLayers(sketch.id);
-						return (
-							<li class="overflow-visible">
-								<a href={`/sketches/${sketch.id}/`} class="group block overflow-visible no-underline">
-									<div class="relative grid items-center gap-4 overflow-visible md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] md:gap-8">
-										<div class="relative z-10 min-w-0 max-w-xl pr-6 sm:pr-8">
-											<span class="font-display text-steel-900 block text-4xl sm:text-5xl md:-mr-10 group-hover:opacity-80">
-												{sketch.data.title}
-											</span>
-											<span class="text-fg-muted mt-3 block max-w-sm text-sm leading-relaxed">
-												{sketch.data.description}
-											</span>
-											<span class="font-meta text-steel-900 mt-5 inline-flex items-center gap-3 text-[11px]">
-												<span class="translate-y-1 opacity-0 transition duration-400 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-													Open
-												</span>
-												<span class="bg-steel-900 h-px w-10 origin-left scale-x-0 transition-transform duration-500 ease-out group-hover:scale-x-100" />
-											</span>
-										</div>
-										<SketchThumb
-											client:visible
-											back={back}
-											mid={mid}
-											front={front}
-											day={dayNum(sketch.data.pubDate)}
-											monthYear={monthYear(sketch.data.pubDate)}
-											shortDate={shortDate(sketch.data.pubDate)}
-										/>
-									</div>
-								</a>
-							</li>
-						);
-					})
+					sketches.map((sketch) => (
+						<li>
+							<a href={`/sketches/${sketch.id}/`} class="group block max-w-xl no-underline">
+								<span class="font-meta text-fg-muted block text-[11px]">
+									{shortDate(sketch.data.pubDate)}
+								</span>
+								<span class="font-display text-steel-900 mt-2 block text-4xl group-hover:opacity-80 sm:text-5xl">
+									{sketch.data.title}
+								</span>
+								<span class="text-fg-muted mt-3 block max-w-sm text-sm leading-relaxed">
+									{sketch.data.description}
+								</span>
+								<span class="font-meta text-steel-900 mt-5 inline-flex items-center gap-3 text-[11px]">
+									<span class="translate-y-1 opacity-0 transition duration-400 ease-out group-hover:translate-y-0 group-hover:opacity-100">
+										Open
+									</span>
+									<span class="bg-steel-900 h-px w-10 origin-left scale-x-0 transition-transform duration-500 ease-out group-hover:scale-x-100" />
+								</span>
+							</a>
+						</li>
+					))
 				}
 			</ul>
 		</section>

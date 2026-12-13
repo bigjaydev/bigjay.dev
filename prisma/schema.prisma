@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Element {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  emoji       String
+  starter     Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  combinations Combination[]
+}
+
+model Combination {
+  id        String   @id @default(cuid())
+  leftName  String
+  rightName String
+  resultId  String
+  result    Element  @relation(fields: [resultId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([leftName, rightName])
+}

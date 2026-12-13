@@ -17,6 +17,10 @@ pnpm-debug.log*
 .env
 .env.production
 
+# local element catalog
+/prisma/*.db
+/prisma/*.db-journal
+
 # macOS-specific files
 .DS_Store
 
