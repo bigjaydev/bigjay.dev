@@ -1,5 +1,10 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"functions": {
+		"api/meld.ts": {
+			"includeFiles": "node_modules/@prisma/client/runtime/query_compiler_bg.postgresql.*"
+		}
+	},
 	"crons": [
 		{
 			"path": "/api/cyber-arcs",

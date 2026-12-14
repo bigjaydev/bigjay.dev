@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import type { PrismaClient } from "../../../generated/prisma/client";
 import { STARTERS, type ElementRecord } from "./starters";
 
 const MODEL = "@cf/meta/llama-3.1-8b-instruct";
@@ -46,11 +47,13 @@ function loadEnvFile() {
 async function db() {
 	if (!globalForPrisma.__meldPg) {
 		loadEnvFile();
-		if (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:")) {
+		const connectionString = process.env.DATABASE_URL;
+		if (!connectionString || connectionString.startsWith("file:")) {
 			throw new MeldError("Set DATABASE_URL to the Postgres connection string.", 503);
 		}
-		const { PrismaClient } = await import("@prisma/client");
-		globalForPrisma.__meldPg = new PrismaClient();
+		const { PrismaClient } = await import("../../../generated/prisma/client");
+		const adapter = new PrismaPg({ connectionString, max: 1 });
+		globalForPrisma.__meldPg = new PrismaClient({ adapter });
 	}
 	return globalForPrisma.__meldPg;
 }

@@ -22,8 +22,8 @@ export default defineConfig({
 			meldDevPlugin(),
 		],
 		ssr: {
-			// Prisma's query engine has to stay a Node import.
-			external: ["@prisma/client"],
+			// The Postgres driver stays a Node import.
+			external: ["@prisma/adapter-pg", "pg"],
 		},
 		optimizeDeps: {
 			// MapLibre v6 worker can break under Vite pre-bundling.

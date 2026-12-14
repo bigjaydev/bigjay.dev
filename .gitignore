@@ -21,6 +21,9 @@ pnpm-debug.log*
 /prisma/*.db
 /prisma/*.db-journal
 
+# prisma client (generated on install and during the Vercel build)
+/generated
+
 # macOS-specific files
 .DS_Store
 
