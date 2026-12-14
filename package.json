@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "prisma generate && astro build",
+    "build": "prisma generate && node scripts/bundle-meld.mjs && astro build",
     "preview": "astro preview",
     "astro": "astro",
     "thumbnails": "tsx scripts/generate-thumbnails.ts"

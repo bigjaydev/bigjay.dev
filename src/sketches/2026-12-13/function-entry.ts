@@ -1,4 +1,4 @@
-import { handleMeld } from "../src/sketches/2026-12-13/store";
+import { handleMeld } from "./store";
 
 export const config = {
 	runtime: "nodejs",
@@ -29,7 +29,6 @@ async function respond(request: Request) {
 	}
 }
 
-// Vercel calls either the method exports or the fetch handler.
 async function handler(request: Request) {
 	return respond(request);
 }
