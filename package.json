@@ -9,8 +9,7 @@
     "dev": "astro dev",
     "build": "prisma generate && node scripts/bundle-meld.mjs && astro build",
     "preview": "astro preview",
-    "astro": "astro",
-    "thumbnails": "tsx scripts/generate-thumbnails.ts"
+    "astro": "astro"
   },
   "dependencies": {
     "@astrojs/mdx": "^6.0.3",
@@ -22,7 +21,6 @@
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "@react-three/fiber": "^9.6.1",
-    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

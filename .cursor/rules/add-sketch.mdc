@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Add a sketch
 
-Sketches are **independent**. Never open, copy, or pattern-match against other sketch folders. Site chrome (layout, routing, index, thumbnails) already handles listing and pages.
+Sketches are **independent**. Never open, copy, or pattern-match against other sketch folders. Site chrome (layout, routing, index) already handles listing and pages.
 
 ## Checklist
 
@@ -31,8 +31,7 @@ import Something from "../../sketches/<slug>/Something.tsx";
 </div>
 ```
 
-4. **Thumbnails** — after the MDX exists, run `npm run thumbnails -- <slug>` (e.g. `2026-11-20` or `2026-11-20b`). Writes only that sketch’s `public/thumbnails/<slug>-{0,1,2}.png` (procedural; no per-sketch art).
-5. **Do not** register routes, edit the homepage list, or touch `SketchLayout` / `[slug].astro` / `content.config.ts` unless the schema itself must change.
+4. **Do not** register routes, edit the homepage list, or touch `SketchLayout` / `[slug].astro` / `content.config.ts` unless the schema itself must change.
 
 ## Frontmatter
 
