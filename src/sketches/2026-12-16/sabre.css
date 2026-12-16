@@ -1,0 +1,265 @@
+.sabre {
+	position: relative;
+	height: 100dvh;
+	overflow: hidden;
+	background: #07080d;
+	color: #f4f1ea;
+	font-family: var(--font-body), sans-serif;
+}
+
+.sabre-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.sabre-cam {
+	position: absolute;
+	left: 1rem;
+	bottom: 1.25rem;
+	width: 9.5rem;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	transform: scaleX(-1);
+	border: 1px solid rgba(244, 241, 234, 0.45);
+	background: #101218;
+}
+
+.sabre-cam::-webkit-media-controls,
+.sabre-cam::-webkit-media-controls-enclosure {
+	display: none !important;
+}
+
+.sabre-cam.is-hidden,
+.sabre-hud.is-hidden,
+.sabre-progress.is-hidden {
+	display: none;
+}
+
+.sabre-hud {
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	padding: 0.85rem 1rem 0;
+	pointer-events: none;
+}
+
+.sabre-kicker,
+.sabre-score,
+.sabre-combo,
+.sabre-banner,
+.sabre h1,
+.sabre-go,
+.sabre-ghost,
+.sabre-stop {
+	font-family: var(--font-mast), "Arial Narrow", sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.sabre-kicker {
+	margin: 0;
+	color: rgba(244, 241, 234, 0.62);
+	font-size: 0.85rem;
+}
+
+.sabre-score {
+	display: block;
+	font-size: 3rem;
+	line-height: 0.9;
+}
+
+.sabre-banner {
+	margin: 0.35rem 0 0;
+	font-size: 2rem;
+	line-height: 1;
+}
+
+.sabre-banner[data-kind="cut"] {
+	color: #fff4e8;
+}
+
+.sabre-banner[data-kind="miss"] {
+	color: #ff5a7a;
+}
+
+.sabre-combo {
+	display: block;
+	min-height: 1.4rem;
+	color: #ffd36a;
+	font-size: 1.6rem;
+	text-align: right;
+}
+
+.sabre-hud-side {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.4rem;
+}
+
+.sabre-stop {
+	pointer-events: auto;
+	border: 1px solid rgba(244, 241, 234, 0.45);
+	background: transparent;
+	color: #f4f1ea;
+	padding: 0.35rem 0.7rem;
+	cursor: pointer;
+}
+
+.sabre-progress {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 4px;
+	background: rgba(244, 241, 234, 0.12);
+}
+
+.sabre-progress span {
+	display: block;
+	height: 100%;
+	background: #f4f1ea;
+	transform: scaleX(0);
+	transform-origin: left center;
+}
+
+.sabre-panel {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: auto;
+	padding: 1rem;
+	background: color-mix(in srgb, #07080d 42%, transparent);
+}
+
+.sabre-card {
+	width: min(32rem, 100%);
+	border: 1px solid rgba(244, 241, 234, 0.22);
+	margin: auto;
+	background: rgba(7, 8, 13, 0.88);
+	padding: 1.15rem 1.25rem 1.3rem;
+}
+
+.sabre h1 {
+	margin: 0.15rem 0 0.45rem;
+	font-size: 2.4rem;
+	font-weight: 600;
+	line-height: 0.95;
+	overflow-wrap: anywhere;
+}
+
+.sabre-note,
+.sabre-stat,
+.sabre-error {
+	margin: 0.35rem 0 0;
+	line-height: 1.4;
+}
+
+.sabre-stat {
+	font-size: 1.35rem;
+}
+
+.sabre-note {
+	color: rgba(244, 241, 234, 0.78);
+}
+
+.sabre-error {
+	color: #ff8fa3;
+}
+
+.sabre-form {
+	display: flex;
+	gap: 0.5rem;
+	margin-top: 0.9rem;
+}
+
+.sabre-url {
+	flex: 1;
+	min-width: 0;
+	border: 1px solid rgba(244, 241, 234, 0.35);
+	background: transparent;
+	color: #f4f1ea;
+	padding: 0.7rem 0.75rem;
+	font: inherit;
+}
+
+.sabre-url:focus {
+	outline: 1px solid #f4f1ea;
+	outline-offset: 1px;
+}
+
+.sabre-actions {
+	display: flex;
+	gap: 0.5rem;
+	margin-top: 0.95rem;
+}
+
+.sabre-go,
+.sabre-ghost {
+	border: 0;
+	padding: 0.7rem 0.95rem;
+	cursor: pointer;
+	font-size: 1.05rem;
+}
+
+.sabre-go {
+	background: #f4f1ea;
+	color: #12141c;
+}
+
+.sabre-go:disabled {
+	cursor: wait;
+	opacity: 0.55;
+}
+
+.sabre-ghost {
+	border: 1px solid rgba(244, 241, 234, 0.4);
+	background: transparent;
+	color: #f4f1ea;
+}
+
+.sabre-song {
+	display: flex;
+	gap: 0.8rem;
+	align-items: center;
+}
+
+.sabre-song img {
+	width: 5.5rem;
+	height: 3.2rem;
+	object-fit: cover;
+	border: 1px solid rgba(244, 241, 234, 0.3);
+}
+
+.sabre-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (max-width: 640px) {
+	.sabre-form {
+		flex-direction: column;
+	}
+
+	.sabre-score {
+		font-size: 2.4rem;
+	}
+
+	.sabre-cam {
+		width: 6.5rem;
+	}
+}
