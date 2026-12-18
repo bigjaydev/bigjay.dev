@@ -1,0 +1,391 @@
+.jink {
+	position: relative;
+	width: 100%;
+	height: 100dvh;
+	overflow: hidden;
+	background: #07090b;
+	color: #e7eef0;
+	font-family: var(--font-mono), ui-monospace, monospace;
+	user-select: none;
+	cursor: crosshair;
+}
+
+.jink[data-phase="fly"][data-stick="false"] {
+	cursor: none;
+}
+
+.jink-view {
+	display: block;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+}
+
+.jink-hurt,
+.jink-hud,
+.jink-veil {
+	position: absolute;
+	inset: 0;
+}
+
+.jink-hurt {
+	pointer-events: none;
+	background: radial-gradient(circle at center, transparent 46%, rgba(138, 32, 18, 0.78) 100%);
+	opacity: 0;
+}
+
+.jink-hud {
+	pointer-events: none;
+}
+
+.jink[data-phase="ready"] .jink-hud {
+	opacity: 0;
+}
+
+.jink-cross {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 34px;
+	height: 34px;
+	transform: translate(-50%, -50%);
+}
+
+.jink-cross i {
+	position: absolute;
+	background: rgba(231, 238, 240, 0.92);
+}
+
+.jink-cross i:nth-child(1),
+.jink-cross i:nth-child(2) {
+	top: 50%;
+	width: 9px;
+	height: 1px;
+	margin-top: -1px;
+}
+
+.jink-cross i:nth-child(1) {
+	left: 0;
+}
+
+.jink-cross i:nth-child(2) {
+	right: 0;
+}
+
+.jink-cross i:nth-child(3),
+.jink-cross i:nth-child(4) {
+	left: 50%;
+	width: 1px;
+	height: 9px;
+	margin-left: -1px;
+}
+
+.jink-cross i:nth-child(3) {
+	top: 0;
+}
+
+.jink-cross i:nth-child(4) {
+	bottom: 0;
+}
+
+.jink-cross.is-hot i {
+	background: #ffb15a;
+}
+
+.jink-cross.is-in i {
+	background: #e07a4c;
+}
+
+.jink-drift {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 8px;
+	height: 8px;
+	margin: -4px 0 0 -4px;
+	border: 1px solid rgba(231, 238, 240, 0.9);
+	transform: translate(-100px, -100px) rotate(45deg);
+	opacity: 0;
+}
+
+.jink-chev {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	margin: -6px 0 0 -6px;
+	border-right: 6px solid transparent;
+	border-left: 6px solid transparent;
+	border-bottom: 9px solid #ffb15a;
+	opacity: 0;
+}
+
+.jink-score {
+	position: absolute;
+	top: 1.4rem;
+	right: 1.5rem;
+	margin: 0;
+	font-family: var(--font-mast), "Arial Narrow", sans-serif;
+	font-size: 2.4rem;
+	font-weight: 600;
+	line-height: 0.9;
+	letter-spacing: 0.03em;
+	font-variant-numeric: tabular-nums;
+}
+
+.jink-score em {
+	display: block;
+	margin-top: 0.25rem;
+	color: #ffb15a;
+	font-style: normal;
+	font-size: 1.1rem;
+}
+
+.jink-speed {
+	position: absolute;
+	left: 1.5rem;
+	bottom: 4.6rem;
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.jink-speed b {
+	font-weight: 500;
+	font-size: 1.15rem;
+}
+
+.jink-speed span {
+	margin-left: 0.4rem;
+	color: #8ea0a6;
+	font-size: 0.68rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.jink-speed.is-boost b {
+	color: #ffb15a;
+}
+
+.jink-hull {
+	position: absolute;
+	left: 1.5rem;
+	bottom: 1.6rem;
+	width: min(16rem, 42vw);
+}
+
+.jink-hull p {
+	margin: 0 0 0.4rem;
+	color: #8ea0a6;
+	font-size: 0.68rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.jink-hull b {
+	color: #e7eef0;
+	font-weight: 500;
+}
+
+.jink-hull-track {
+	height: 2px;
+	background: rgba(231, 238, 240, 0.2);
+}
+
+.jink-hull-track span {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: #d7e2e6;
+}
+
+.jink-hull.is-low .jink-hull-track span,
+.jink-hull.is-low b {
+	background: #e07a4c;
+	color: #e07a4c;
+}
+
+.jink-hull.is-low .jink-hull-track span {
+	color: transparent;
+}
+
+.jink-edge {
+	position: absolute;
+	top: 1.5rem;
+	left: 50%;
+	margin: 0;
+	transform: translateX(-50%);
+	color: #ffb15a;
+	font-size: 0.68rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+
+.jink-radar {
+	position: absolute;
+	right: 1.4rem;
+	bottom: 1.4rem;
+	width: 7.5rem;
+	height: 7.5rem;
+}
+
+.jink-keys {
+	position: absolute;
+	left: 1.5rem;
+	right: 10rem;
+	bottom: 0.55rem;
+	margin: 0;
+	color: rgba(231, 238, 240, 0.42);
+	font-size: 0.62rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.jink-mute {
+	position: absolute;
+	top: 1.35rem;
+	left: 1.5rem;
+	pointer-events: auto;
+	border: 1px solid rgba(231, 238, 240, 0.45);
+	background: transparent;
+	color: #e7eef0;
+	font: inherit;
+	font-size: 0.62rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	padding: 0.35rem 0.5rem;
+	cursor: pointer;
+}
+
+.jink-mute:hover,
+.jink-veil button:hover {
+	background: #e7eef0;
+	color: #101a1b;
+}
+
+.jink-veil {
+	display: flex;
+	align-items: flex-end;
+	padding: 8vh 7vw 9vh;
+	background: linear-gradient(180deg, rgba(7, 9, 11, 0.05) 20%, rgba(7, 9, 11, 0.78) 100%);
+	pointer-events: auto;
+}
+
+.jink-card {
+	width: min(38rem, 100%);
+}
+
+.jink-kicker {
+	margin: 0 0 0.4rem;
+	color: #8ea0a6;
+	font-size: 0.68rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+
+.jink-card h2 {
+	margin: 0;
+	font-family: var(--font-mast), "Arial Narrow", sans-serif;
+	font-size: clamp(4.6rem, 12vw, 7.5rem);
+	font-weight: 600;
+	line-height: 0.78;
+	letter-spacing: 0.01em;
+}
+
+.jink-lead {
+	max-width: 34rem;
+	margin: 1rem 0 0;
+	color: #c5d2d6;
+	font-family: var(--font-body), Inter, sans-serif;
+	font-size: 0.95rem;
+	line-height: 1.45;
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+.jink-controls {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.28rem 1.1rem;
+	margin: 1.15rem 0 1.4rem;
+}
+
+.jink-controls div {
+	display: contents;
+}
+
+.jink-controls dt,
+.jink-controls dd {
+	margin: 0;
+	font-size: 0.68rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.jink-controls dt {
+	color: #9eb0b6;
+}
+
+.jink-result {
+	display: flex;
+	align-items: baseline;
+	gap: 0.8rem;
+	margin: 1rem 0 1.3rem;
+}
+
+.jink-result b {
+	font-family: var(--font-mast), "Arial Narrow", sans-serif;
+	font-size: 3rem;
+	font-weight: 600;
+	line-height: 0.9;
+}
+
+.jink-result span {
+	color: #8ea0a6;
+	font-size: 0.68rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.jink-result-quiet {
+	margin-top: 0;
+}
+
+.jink-veil button {
+	border: 1px solid #e7eef0;
+	background: transparent;
+	color: #e7eef0;
+	font: inherit;
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	padding: 0.75rem 1.15rem;
+	cursor: pointer;
+}
+
+.jink-veil button:focus-visible,
+.jink-mute:focus-visible {
+	outline: 1px solid #e7eef0;
+	outline-offset: 3px;
+}
+
+.jink-fault {
+	margin: 0.8rem 0 0;
+	color: #e07a4c;
+	font-size: 0.75rem;
+}
+
+@media (max-width: 720px) {
+	.jink-keys {
+		display: none;
+	}
+
+	.jink-score {
+		font-size: 1.8rem;
+	}
+
+	.jink-radar {
+		width: 5.5rem;
+		height: 5.5rem;
+	}
+}
