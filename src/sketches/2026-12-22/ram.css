@@ -1,0 +1,82 @@
+.ram-root {
+	position: relative;
+	width: 100%;
+	height: calc(100dvh - 13.5rem);
+	overflow: hidden;
+	border-radius: 8px;
+	background: #0a1628;
+}
+
+.ram-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.ram-hud {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	background: rgba(0, 0, 0, 0.55);
+	backdrop-filter: blur(10px);
+	border: 1px solid rgba(100, 160, 220, 0.15);
+	border-radius: 8px;
+	padding: 10px 14px;
+	min-width: 155px;
+	pointer-events: none;
+}
+
+.ram-hud .ram-pause-btn {
+	pointer-events: auto;
+}
+
+.ram-stat {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
+}
+
+.ram-label {
+	font-size: 10px;
+	font-family: system-ui, sans-serif;
+	color: rgba(180, 200, 220, 0.6);
+	text-transform: uppercase;
+	letter-spacing: 0.6px;
+}
+
+.ram-value {
+	font-size: 11px;
+	font-family: "Courier New", monospace;
+	color: rgba(200, 220, 240, 0.9);
+	font-weight: 600;
+}
+
+.ram-value.open {
+	color: rgba(64, 255, 120, 0.9);
+}
+
+.ram-value.closed {
+	color: rgba(255, 180, 80, 0.9);
+}
+
+.ram-pause-btn {
+	margin-top: 3px;
+	padding: 5px 12px;
+	font-size: 11px;
+	font-family: system-ui, sans-serif;
+	background: rgba(64, 160, 240, 0.12);
+	border: 1px solid rgba(64, 160, 240, 0.25);
+	border-radius: 4px;
+	color: rgba(200, 220, 240, 0.8);
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.ram-pause-btn:hover {
+	background: rgba(64, 160, 240, 0.22);
+	border-color: rgba(64, 160, 240, 0.45);
+}

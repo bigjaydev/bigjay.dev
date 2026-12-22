@@ -1,0 +1,324 @@
+.fuse {
+	position: fixed;
+	inset: 0;
+	width: 100vw;
+	height: 100dvh;
+	overflow: hidden;
+	background: #8fb7d6;
+	color: #f4efe4;
+	font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+	user-select: none;
+	z-index: 1;
+}
+
+.fuse-canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: crosshair;
+}
+
+.fuse-fault {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: #1a1814;
+}
+
+.fuse-flash {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0.22;
+	mix-blend-mode: screen;
+}
+
+.fuse-cross {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	pointer-events: none;
+	border: 1.5px solid rgba(255, 248, 230, 0.9);
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px rgba(20, 16, 10, 0.35);
+}
+
+.fuse-cross::before,
+.fuse-cross::after {
+	content: "";
+	position: absolute;
+	background: rgba(255, 248, 230, 0.9);
+}
+
+.fuse-cross::before {
+	left: 6px;
+	top: -5px;
+	width: 1.5px;
+	height: 24px;
+}
+
+.fuse-cross::after {
+	top: 6px;
+	left: -5px;
+	height: 1.5px;
+	width: 24px;
+}
+
+.fuse-top {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.85rem;
+	right: 0.85rem;
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	pointer-events: none;
+	font-size: 0.78rem;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.fuse-top > div {
+	display: flex;
+	gap: 0.85rem;
+	align-items: center;
+}
+
+.fuse-hp {
+	position: relative;
+	width: min(16rem, 36vw);
+	height: 0.85rem;
+	border: 1px solid rgba(255, 244, 220, 0.45);
+	background: rgba(20, 16, 12, 0.45);
+}
+
+.fuse-hp-fill {
+	height: 100%;
+	background: linear-gradient(90deg, #d4543a, #f0b15a);
+}
+
+.fuse-hp span {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 0.68rem;
+	letter-spacing: 0.06em;
+}
+
+.fuse-bottom {
+	position: absolute;
+	left: 0.85rem;
+	right: 0.85rem;
+	bottom: 2.1rem;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	gap: 0.75rem;
+	align-items: end;
+	pointer-events: none;
+}
+
+.fuse-glove,
+.fuse-combo {
+	background: rgba(16, 14, 12, 0.55);
+	border: 1px solid rgba(255, 244, 220, 0.18);
+	padding: 0.55rem 0.7rem 0.6rem;
+	backdrop-filter: blur(6px);
+}
+
+.fuse-glove {
+	border-top: 3px solid var(--glove);
+	max-width: 12rem;
+}
+
+.fuse-glove:last-child {
+	justify-self: end;
+	text-align: right;
+}
+
+.fuse-glove-side,
+.fuse-combo span,
+.fuse-glove-keys,
+.fuse-combo-keys {
+	display: block;
+	font-size: 0.68rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+.fuse-glove strong,
+.fuse-combo strong {
+	display: block;
+	font-size: 1.15rem;
+	line-height: 1.2;
+}
+
+.fuse-combo {
+	text-align: center;
+	min-width: 12rem;
+}
+
+.fuse-combo em {
+	display: block;
+	font-style: normal;
+	font-size: 0.75rem;
+	opacity: 0.85;
+	margin: 0.15rem 0 0.3rem;
+}
+
+.fuse-help {
+	position: absolute;
+	left: 0.85rem;
+	right: 0.85rem;
+	bottom: 0.45rem;
+	margin: 0;
+	text-align: center;
+	font-size: 0.72rem;
+	letter-spacing: 0.03em;
+	opacity: 0.86;
+	pointer-events: none;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.fuse-overlay {
+	position: absolute;
+	inset: 0;
+	border: 0;
+	margin: 0;
+	padding: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.55rem;
+	background: rgba(12, 14, 16, 0.72);
+	color: inherit;
+	text-align: center;
+	overflow: auto;
+}
+
+.fuse-overlay-kicker {
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+.fuse-overlay strong {
+	font-size: clamp(2rem, 5vw, 3.4rem);
+	font-weight: 650;
+}
+
+.fuse-overlay p {
+	margin: 0;
+	max-width: 34rem;
+	line-height: 1.45;
+	opacity: 0.9;
+}
+
+.fuse-overlay-action {
+	margin-top: 0.4rem;
+	padding: 0.5rem 0.95rem;
+	border: 1px solid rgba(255, 244, 220, 0.45);
+	background: transparent;
+	color: inherit;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+.fuse-loadout {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	gap: 0.9rem;
+	width: min(58rem, 100%);
+	margin-top: 0.4rem;
+	text-align: left;
+}
+
+.fuse-loadout p {
+	margin: 0 0 0.4rem;
+	font-size: 0.7rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+.fuse-picks {
+	display: grid;
+	gap: 0.35rem;
+}
+
+.fuse-picks button {
+	display: grid;
+	gap: 0.1rem;
+	padding: 0.4rem 0.55rem;
+	border: 1px solid rgba(255, 244, 220, 0.16);
+	border-left: 3px solid var(--glove);
+	background: rgba(16, 14, 12, 0.55);
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.fuse-picks button.is-on {
+	border-color: var(--glove);
+	background: rgba(255, 244, 220, 0.1);
+}
+
+.fuse-picks strong {
+	font-size: 0.92rem;
+}
+
+.fuse-picks span {
+	font-size: 0.7rem;
+	opacity: 0.78;
+}
+
+.fuse-loadout-combo {
+	align-self: center;
+	min-width: 9rem;
+	padding: 0.7rem;
+	border: 1px solid rgba(255, 244, 220, 0.18);
+	background: rgba(16, 14, 12, 0.55);
+	text-align: center;
+}
+
+.fuse-loadout-combo span,
+.fuse-loadout-combo em {
+	display: block;
+	font-style: normal;
+	font-size: 0.72rem;
+	opacity: 0.8;
+}
+
+.fuse-loadout-combo strong {
+	display: block;
+	font-size: 1.2rem;
+	margin: 0.2rem 0;
+}
+
+@media (max-width: 820px) {
+	.fuse-bottom,
+	.fuse-loadout {
+		grid-template-columns: 1fr;
+	}
+
+	.fuse-combo,
+	.fuse-loadout-combo {
+		order: -1;
+		justify-self: center;
+	}
+
+	.fuse-glove,
+	.fuse-glove:last-child {
+		max-width: none;
+	}
+}
